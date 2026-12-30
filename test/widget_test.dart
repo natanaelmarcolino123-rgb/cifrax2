@@ -148,11 +148,8 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    final optionsButton = find.widgetWithText(TextButton, 'Editar ou excluir');
+    final optionsButton = find.byTooltip('Ações da cifra');
     expect(optionsButton, findsOneWidget);
-    await tester.drag(optionsButton, const Offset(0, -180));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(optionsButton);
     await tester.tap(optionsButton);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar'));
@@ -169,11 +166,8 @@ void main() {
 
     expect(find.text('Minha Cifra Atualizada'), findsOneWidget);
 
-    final deleteOptionsButton = find.widgetWithText(TextButton, 'Editar ou excluir');
+    final deleteOptionsButton = find.byTooltip('Ações da cifra');
     expect(deleteOptionsButton, findsOneWidget);
-    await tester.drag(deleteOptionsButton, const Offset(0, -180));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(deleteOptionsButton);
     await tester.tap(deleteOptionsButton);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Excluir').last);

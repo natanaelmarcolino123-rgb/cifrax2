@@ -279,33 +279,32 @@ class _SearchScreenState extends State<SearchScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: IconButton(
-            tooltip: isFavorite
-                ? 'Remover dos favoritos'
-                : 'Adicionar aos favoritos',
-            icon: Icon(
-              isFavorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              color: isFavorite ? const Color(0xFFFF7B9C) : null,
-            ),
-            onPressed: () => widget.onFavoriteChanged(song),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (song.isCustom)
+                IconButton(
+                  tooltip: 'Ações da cifra',
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onPressed: () => _showSongActions(song),
+                ),
+              IconButton(
+                tooltip: isFavorite
+                    ? 'Remover dos favoritos'
+                    : 'Adicionar aos favoritos',
+                icon: Icon(
+                  isFavorite
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: isFavorite ? const Color(0xFFFF7B9C) : null,
+                ),
+                onPressed: () => widget.onFavoriteChanged(song),
+              ),
+            ],
           ),
           onTap: () =>
               Navigator.pushNamed(context, '/song', arguments: song),
         ),
-        if (song.isCustom)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 72, bottom: 6),
-              child: TextButton.icon(
-                onPressed: () => _showSongActions(song),
-                icon: const Icon(Icons.more_horiz_rounded, size: 18),
-                label: const Text('Editar ou excluir'),
-              ),
-            ),
-          ),
         const Divider(
           height: 1,
           thickness: 0.5,
