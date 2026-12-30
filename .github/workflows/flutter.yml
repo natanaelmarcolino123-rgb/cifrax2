@@ -32,7 +32,10 @@ jobs:
       - name: Executar testes
         run: flutter test
       - name: Gerar APK release
-        run: flutter build apk --release
+        run: >-
+          flutter build apk --release
+          --dart-define=SUPABASE_URL=https://jjzwagzctpnzcgvxvdzq.supabase.co
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_Sy0XVZyW77IM28TuaSdOkQ_KNML3JzE
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
         with:
