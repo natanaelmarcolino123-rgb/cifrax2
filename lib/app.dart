@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/sample_songs.dart';
 import 'models/repertoire.dart';
 import 'models/song.dart';
+import 'screens/account_screen.dart';
 import 'screens/chord_library_screen.dart';
 import 'screens/create_song_screen.dart';
 import 'screens/home_screen.dart';
@@ -12,6 +13,7 @@ import 'screens/library_screen.dart';
 import 'screens/metronome_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/song_detail_screen.dart';
+import 'services/online_catalog_service.dart';
 
 class CifraXApp extends StatefulWidget {
   const CifraXApp({super.key, this.enablePersistence = true});
@@ -28,10 +30,11 @@ class _CifraXAppState extends State<CifraXApp> {
   final Set<String> _favoriteIds = <String>{};
   List<Repertoire> _repertoires = <Repertoire>[];
   List<Song> _customSongs = <Song>[];
+  List<Song> _onlineSongs = <Song>[];
   SharedPreferencesAsync? _preferences;
   Future<void> _saveQueue = Future<void>.value();
 
-  List<Song> get _allSongs => [...sampleSongs, ..._customSongs];
+  List<Song> get _allSongs => [...sampleSongs, ..._customSongs, ..._onlineSongs];
 
   List<Song> get _favorites =>
       _allSongs.where((song) => _favoriteIds.contains(song.id)).toList();
@@ -96,6 +99,22 @@ class _CifraXAppState extends State<CifraXApp> {
     }
   }
 
+  Future<List<Song>> _loadOnlineSongs(SharedPreferencesAsync prefs) async {
+    try {
+      final raw = await prefs.getString('online_songs_json');
+      if (raw == null || raw.isEmpty) return <Song>[];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <Song>[];
+      return decoded
+          .whereType<Map>()
+          .map((item) => Song.fromJson(Map<String, dynamic>.from(item)))
+          .where((song) => song.id.isNotEmpty && song.isOnline)
+          .toList();
+    } catch (_) {
+      return <Song>[];
+    }
+  }
+
   Future<void> _restoreData() async {
     final prefs = _preferences;
     if (prefs == null) return;
@@ -106,6 +125,7 @@ class _CifraXAppState extends State<CifraXApp> {
       _loadFavorites(prefs),
       _loadRepertoires(prefs),
       _loadCustomSongs(prefs),
+      _loadOnlineSongs(prefs),
     ]);
 
     if (!mounted) return;
@@ -115,6 +135,7 @@ class _CifraXAppState extends State<CifraXApp> {
         ..addAll(results[0] as List<String>);
       _repertoires = results[1] as List<Repertoire>;
       _customSongs = results[2] as List<Song>;
+      _onlineSongs = results[3] as List<Song>;
     });
   }
 
@@ -127,6 +148,8 @@ class _CifraXAppState extends State<CifraXApp> {
         _repertoires.map((item) => item.toJson()).toList(growable: false);
     final songs =
         _customSongs.map((item) => item.toJson()).toList(growable: false);
+    final onlineSongs =
+        _onlineSongs.map((item) => item.toJson()).toList(growable: false);
 
     _saveQueue = _saveQueue.then((_) async {
       try {
@@ -138,8 +161,43 @@ class _CifraXAppState extends State<CifraXApp> {
       try {
         await prefs.setString('custom_songs_json', jsonEncode(songs));
       } catch (_) {}
+      try {
+        await prefs.setString('online_songs_json', jsonEncode(onlineSongs));
+      } catch (_) {}
     });
     return _saveQueue;
+  }
+
+  void _cacheOnlineSongs(List<Song> songs) {
+    if (songs.isEmpty || !mounted) return;
+    final cached = <String, Song>{
+      for (final song in _onlineSongs) song.id: song,
+      for (final song in songs)
+        if (song.isOnline) song.id: song,
+    };
+    setState(() => _onlineSongs = cached.values.toList(growable: false));
+    unawaited(_saveData());
+  }
+
+  Future<void> _syncCloudLibrary() async {
+    final cloud = await OnlineCatalogService.syncLibrary(
+      allSongs: _allSongs,
+      customSongs: _customSongs,
+      favoriteIds: _favoriteIds,
+      repertoires: _repertoires,
+    );
+    if (!mounted) return;
+    setState(() {
+      _customSongs = cloud.customSongs;
+      _favoriteIds.addAll(cloud.favoriteIds);
+      _repertoires = cloud.repertoires;
+      final cached = <String, Song>{
+        for (final song in _onlineSongs) song.id: song,
+        for (final song in cloud.onlineSongs) song.id: song,
+      };
+      _onlineSongs = cached.values.toList(growable: false);
+    });
+    await _saveData();
   }
 
   void _toggleFavorite(Song song) {
@@ -275,6 +333,7 @@ class _CifraXAppState extends State<CifraXApp> {
         onCreateSong: _createSong,
         onEditSong: _editSong,
         onDeleteSong: _deleteSong,
+        onOnlineResults: _cacheOnlineSongs,
       ),
       LibraryScreen(
         allSongs: _allSongs,
@@ -285,7 +344,7 @@ class _CifraXAppState extends State<CifraXApp> {
         onAddSongToRepertoire: _addSongToRepertoire,
         onRemoveSongFromRepertoire: _removeSongFromRepertoire,
       ),
-      const _ProfileScreen(),
+      AccountScreen(onSyncRequested: _syncCloudLibrary),
     ];
 
     return MaterialApp(
@@ -412,22 +471,3 @@ class _CifraXAppState extends State<CifraXApp> {
   }
 }
 
-class _ProfileScreen extends StatelessWidget {
-  const _ProfileScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Perfil')),
-      body: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Seu espaço no CifraX.\n\nMais configurações serão adicionadas nas próximas versões.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
-    );
-  }
-}

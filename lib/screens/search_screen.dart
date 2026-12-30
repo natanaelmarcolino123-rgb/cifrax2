@@ -207,9 +207,19 @@ class _SearchScreenState extends State<SearchScreen> {
             query.isEmpty ||
             _normalize('${song.title} ${song.artist}').contains(query))
         .toList();
-    final localIds = localResults.map((song) => song.id).toSet();
+    String identity(Song song) =>
+        _normalize('${song.title.trim()}|${song.artist.trim()}');
+    final remoteByIdentity = <String, Song>{
+      for (final song in _onlineResults) identity(song): song,
+    };
+    // Usa o ID canonico da nuvem quando a mesma musica demonstrativa
+    // tambem existe no catalogo, evitando duas linhas iguais.
+    final visibleLocalResults = localResults
+        .map((song) => remoteByIdentity[identity(song)] ?? song)
+        .toList(growable: false);
+    final localIdentities = localResults.map(identity).toSet();
     final remoteOnly = _onlineResults
-        .where((song) => !localIds.contains(song.id))
+        .where((song) => !localIdentities.contains(identity(song)))
         .toList();
 
     return Scaffold(
@@ -253,7 +263,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     query.isEmpty ? 'NO SEU APARELHO' : 'RESULTADOS SALVOS',
                     '${localResults.length}',
                   ),
-                  for (final song in localResults) _songTile(song),
+                  for (final song in visibleLocalResults) _songTile(song),
                 ],
                 if (remoteOnly.isNotEmpty) ...[
                   _sectionTitle('CATÁLOGO ONLINE', '${remoteOnly.length}'),
