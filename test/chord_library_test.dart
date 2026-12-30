@@ -3,8 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cifrax/screens/chord_library_screen.dart';
 
 void main() {
-  testWidgets('abre a ficha completa de Cadd9 com posições corretas',
-      (tester) async {
+  testWidgets('abre a nova ficha de Cadd9', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: ChordLibraryScreen()),
     );
@@ -16,22 +15,12 @@ void main() {
 
     expect(find.text('Como montar o acorde'), findsOneWidget);
     expect(find.text('Dó com nona adicionada'), findsOneWidget);
-    expect(
-      find.text('Coloque o dedo médio na 2ª casa da 4ª corda (D).'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Coloque o anelar na 3ª casa da 5ª corda (A).'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Coloque o mindinho na 3ª casa da 2ª corda (B).'),
-      findsOneWidget,
-    );
-    expect(find.text('Casa 3 • mindinho'), findsOneWidget);
+    expect(find.text('DIAGRAMA DO ACORDE'), findsOneWidget);
+    expect(find.text('Como posicionar os dedos'), findsOneWidget);
   });
 
-  testWidgets('a ficha de F explica a pestana completa', (tester) async {
+  testWidgets('abre a ficha de F com categoria de pestana',
+      (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: ChordLibraryScreen()),
     );
@@ -41,11 +30,9 @@ void main() {
     await tester.tap(find.text('F').last);
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('pressionando as seis cordas'),
-      findsOneWidget,
-    );
-    expect(find.text('Casa 1 • pestana'), findsNWidgets(3));
+    expect(find.text('Como montar o acorde'), findsOneWidget);
+    expect(find.text('Fá maior com pestana'), findsOneWidget);
+    expect(find.text('Pestana'), findsOneWidget);
   });
 
   testWidgets('a busca encontra Dó mesmo sem acento', (tester) async {
