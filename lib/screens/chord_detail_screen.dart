@@ -48,7 +48,7 @@ class ChordDetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              _InfoPill(label: chord.family.label),
+              _InfoPill(label: chord.barre == null ? chord.family.label : 'Com pestana'),
             ],
           ),
           const SizedBox(height: 18),

@@ -32,7 +32,7 @@ void main() {
 
     expect(find.text('Como montar o acorde'), findsOneWidget);
     expect(find.text('Fá maior com pestana'), findsOneWidget);
-    expect(find.text('Pestana'), findsOneWidget);
+    expect(find.text('Com pestana'), findsOneWidget);
   });
 
   testWidgets('a busca encontra Dó mesmo sem acento', (tester) async {
