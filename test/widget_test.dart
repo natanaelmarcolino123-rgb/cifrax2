@@ -146,4 +146,44 @@ void main() {
 
     expect(find.byTooltip('Remover dos favoritos'), findsOneWidget);
   });
+
+  testWidgets(
+      'os acordes aparecem destacados e as quebras de linha são preservadas',
+      (tester) async {
+    await tester.pumpWidget(const CifraXApp(enablePersistence: false));
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Luz no Caminho'));
+    await tester.pumpAndSettle();
+
+    final selectable =
+        tester.widget<SelectableText>(find.byType(SelectableText));
+    final spans = <TextSpan>[];
+
+    void collect(InlineSpan span) {
+      if (span is! TextSpan) return;
+      spans.add(span);
+      for (final child in span.children ?? const <InlineSpan>[]) {
+        collect(child);
+      }
+    }
+
+    collect(selectable.textSpan!);
+    expect(
+      spans.any((span) => span.style?.fontFamily == 'monospace'),
+      isTrue,
+    );
+    expect(
+      spans.any(
+        (span) => span.text == 'G' && span.style?.backgroundColor != null,
+      ),
+      isTrue,
+    );
+
+    final plainText = selectable.textSpan!.toPlainText();
+    expect(plainText, contains('[Intro]\nG  D  Em  C\n'));
+    expect(plainText, contains('Quando a noite vem chegar'));
+    expect(plainText, isNot(contains(r'\n')));
+  });
+
 }
