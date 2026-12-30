@@ -209,17 +209,23 @@ class _SearchScreenState extends State<SearchScreen> {
         .toList();
     String identity(Song song) =>
         _normalize('${song.title.trim()}|${song.artist.trim()}');
-    final remoteByIdentity = <String, Song>{
-      for (final song in _onlineResults) identity(song): song,
-    };
-    // Usa o ID canonico da nuvem quando a mesma musica demonstrativa
-    // tambem existe no catalogo, evitando duas linhas iguais.
-    final visibleLocalResults = localResults
-        .map((song) => remoteByIdentity[identity(song)] ?? song)
-        .toList(growable: false);
-    final localIdentities = localResults.map(identity).toSet();
+    final preferredByIdentity = <String, Song>{};
+    for (final song in localResults) {
+      final key = identity(song);
+      final existing = preferredByIdentity[key];
+      if (existing == null || song.isOnline) {
+        preferredByIdentity[key] = song;
+      }
+    }
+    // O resultado online fornece o ID canonico para favoritos e repertorios.
+    for (final song in _onlineResults) {
+      preferredByIdentity[identity(song)] = song;
+    }
+    final visibleLocalResults =
+        preferredByIdentity.values.toList(growable: false);
+    final visibleIdentities = preferredByIdentity.keys.toSet();
     final remoteOnly = _onlineResults
-        .where((song) => !localIdentities.contains(identity(song)))
+        .where((song) => !visibleIdentities.contains(identity(song)))
         .toList();
 
     return Scaffold(
