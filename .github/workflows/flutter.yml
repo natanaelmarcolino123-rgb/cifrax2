@@ -33,19 +33,22 @@ jobs:
 
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest_path.read_text()
+          newline = chr(10)
 
           permission = '    <uses-permission android:name="android.permission.INTERNET" />'
           if "android.permission.INTERNET" not in content:
               content = content.replace(
                   "    <application",
-                  permission + "\\n\\n    <application",
+                  permission + newline + newline + "    <application",
                   1,
               )
 
-          activity_pattern = re.compile(
-              r'<activity\\b(?=[^>]*android:name="\\.MainActivity")[\\s\\S]*?</activity>'
+          activity_pattern = re.compile(r'<activity\b[\s\S]*?</activity>')
+          activities = list(activity_pattern.finditer(content))
+          match = next(
+              (item for item in activities if "MainActivity" in item.group(0)),
+              None,
           )
-          match = activity_pattern.search(content)
           if match is None:
               raise SystemExit("MainActivity nao encontrada no AndroidManifest.xml")
 
@@ -57,9 +60,12 @@ jobs:
                           <category android:name="android.intent.category.DEFAULT" />
                           <category android:name="android.intent.category.BROWSABLE" />
                           <data android:scheme="cifrax" android:host="login-callback" />
-                      </intent-filter>
-              """
-              activity = activity.replace("</activity>", deep_link_filter + "\\n    </activity>", 1)
+                      </intent-filter>"""
+              activity = activity.replace(
+                  "</activity>",
+                  deep_link_filter + newline + "    </activity>",
+                  1,
+              )
               content = content[:match.start()] + activity + content[match.end():]
 
           manifest_path.write_text(content)
