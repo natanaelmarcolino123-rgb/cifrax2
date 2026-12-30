@@ -25,6 +25,9 @@ jobs:
           cache: true
       - name: Gerar plataforma Android
         run: flutter create --platforms=android --project-name cifrax --org com.cifrax .
+      - name: Garantir permissao de internet em producao
+        run: |
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
       - name: Instalar dependencias
         run: flutter pub get
       - name: Analisar codigo
