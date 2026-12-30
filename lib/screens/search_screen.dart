@@ -517,7 +517,7 @@ class _SearchScreenState extends State<SearchScreen> {
           if (_onlineLoading) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 100, top: 6),
+              padding: const EdgeInsets.only(bottom: 220, top: 6),
               children: [
                 if (_category == 2 && _query.isEmpty) _harpaIntro(),
                 if (_category == 0 && localResults.isNotEmpty) ...[

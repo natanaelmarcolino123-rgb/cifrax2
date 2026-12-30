@@ -150,6 +150,8 @@ void main() {
 
     final optionsButton = find.widgetWithText(TextButton, 'Editar ou excluir');
     expect(optionsButton, findsOneWidget);
+    await tester.drag(optionsButton, const Offset(0, -180));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(optionsButton);
     await tester.tap(optionsButton);
     await tester.pumpAndSettle();
@@ -169,6 +171,8 @@ void main() {
 
     final deleteOptionsButton = find.widgetWithText(TextButton, 'Editar ou excluir');
     expect(deleteOptionsButton, findsOneWidget);
+    await tester.drag(deleteOptionsButton, const Offset(0, -180));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(deleteOptionsButton);
     await tester.tap(deleteOptionsButton);
     await tester.pumpAndSettle();
