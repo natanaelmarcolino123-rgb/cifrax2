@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../data/sample_songs.dart';
 import '../models/repertoire.dart';
 import '../models/song.dart';
 
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({
     super.key,
+    required this.allSongs,
     required this.favorites,
     required this.repertoires,
     required this.onFavoriteChanged,
@@ -14,6 +14,7 @@ class LibraryScreen extends StatelessWidget {
     required this.onRemoveSongFromRepertoire,
   });
 
+  final List<Song> allSongs;
   final List<Song> favorites;
   final List<Repertoire> repertoires;
   final ValueChanged<Song> onFavoriteChanged;
@@ -36,8 +37,15 @@ class LibraryScreen extends StatelessWidget {
           onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('Criar')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Criar'),
+          ),
         ],
       ),
     );
@@ -67,13 +75,20 @@ class LibraryScreen extends StatelessWidget {
         ),
         body: TabBarView(children: [
           favorites.isEmpty
-              ? const _EmptyState(icon: Icons.favorite_border, title: 'Ainda não há favoritas', message: 'Abra uma cifra e toque no coração para guardá-la aqui.')
+              ? const _EmptyState(
+                  icon: Icons.favorite_border,
+                  title: 'Ainda não há favoritas',
+                  message:
+                      'Abra uma cifra e toque no coração para guardá-la aqui.',
+                )
               : ListView.builder(
                   itemCount: favorites.length,
                   itemBuilder: (context, index) {
                     final song = favorites[index];
                     return ListTile(
-                      leading: const CircleAvatar(child: Icon(Icons.music_note)),
+                      leading: CircleAvatar(
+                        child: Icon(song.isCustom ? Icons.edit_note : Icons.music_note),
+                      ),
                       title: Text(song.title),
                       subtitle: Text(song.artist + ' • Tom ' + song.key),
                       trailing: IconButton(
@@ -81,12 +96,18 @@ class LibraryScreen extends StatelessWidget {
                         icon: const Icon(Icons.favorite),
                         onPressed: () => onFavoriteChanged(song),
                       ),
-                      onTap: () => Navigator.pushNamed(context, '/song', arguments: song),
+                      onTap: () =>
+                          Navigator.pushNamed(context, '/song', arguments: song),
                     );
                   },
                 ),
           repertoires.isEmpty
-              ? const _EmptyState(icon: Icons.queue_music, title: 'Monte seu primeiro repertório', message: 'Crie uma lista para organizar as músicas dos ensaios e apresentações.')
+              ? const _EmptyState(
+                  icon: Icons.queue_music,
+                  title: 'Monte seu primeiro repertório',
+                  message:
+                      'Crie uma lista para organizar as músicas dos ensaios e apresentações.',
+                )
               : ListView.builder(
                   itemCount: repertoires.length,
                   itemBuilder: (context, index) {
@@ -94,13 +115,17 @@ class LibraryScreen extends StatelessWidget {
                     return ListTile(
                       leading: const CircleAvatar(child: Icon(Icons.queue_music)),
                       title: Text(repertoire.name),
-                      subtitle: Text('${repertoire.songIds.length}${repertoire.songIds.length == 1 ? ' música' : ' músicas'}'),
+                      subtitle: Text(
+                        '${repertoire.songIds.length}'
+                        '${repertoire.songIds.length == 1 ? ' música' : ' músicas'}',
+                      ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute<void>(
                           builder: (_) => RepertoireDetailScreen(
                             repertoire: repertoire,
+                            allSongs: allSongs,
                             onAddSong: onAddSongToRepertoire,
                             onRemoveSong: onRemoveSongFromRepertoire,
                           ),
@@ -119,11 +144,13 @@ class RepertoireDetailScreen extends StatefulWidget {
   const RepertoireDetailScreen({
     super.key,
     required this.repertoire,
+    required this.allSongs,
     required this.onAddSong,
     required this.onRemoveSong,
   });
 
   final Repertoire repertoire;
+  final List<Song> allSongs;
   final void Function(String repertoireId, String songId) onAddSong;
   final void Function(String repertoireId, String songId) onRemoveSong;
 
@@ -141,9 +168,13 @@ class _RepertoireDetailScreenState extends State<RepertoireDetailScreen> {
   }
 
   Future<void> _addSong() async {
-    final available = sampleSongs.where((song) => !_songIds.contains(song.id)).toList();
+    final available = widget.allSongs
+        .where((song) => !_songIds.contains(song.id))
+        .toList();
     if (available.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Todas as músicas de demonstração já foram adicionadas.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Todas as cifras já foram adicionadas.')),
+      );
       return;
     }
     await showModalBottomSheet<void>(
@@ -155,11 +186,16 @@ class _RepertoireDetailScreenState extends State<RepertoireDetailScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.all(20),
-              child: Text('Adicionar música', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              child: Text(
+                'Adicionar música',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
             ),
             for (final song in available)
               ListTile(
-                leading: const Icon(Icons.music_note),
+                leading: Icon(
+                  song.isCustom ? Icons.edit_note : Icons.music_note,
+                ),
                 title: Text(song.title),
                 subtitle: Text(song.artist),
                 trailing: const Icon(Icons.add),
@@ -177,7 +213,9 @@ class _RepertoireDetailScreenState extends State<RepertoireDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final songs = sampleSongs.where((song) => _songIds.contains(song.id)).toList();
+    final songs = widget.allSongs
+        .where((song) => _songIds.contains(song.id))
+        .toList();
     return Scaffold(
       appBar: AppBar(title: Text(widget.repertoire.name)),
       floatingActionButton: FloatingActionButton.extended(
@@ -186,14 +224,20 @@ class _RepertoireDetailScreenState extends State<RepertoireDetailScreen> {
         label: const Text('Adicionar música'),
       ),
       body: songs.isEmpty
-          ? const _EmptyState(icon: Icons.queue_music, title: 'Repertório vazio', message: 'Adicione músicas para montar esta lista.')
+          ? const _EmptyState(
+              icon: Icons.queue_music,
+              title: 'Repertório vazio',
+              message: 'Adicione músicas para montar esta lista.',
+            )
           : ListView.builder(
               padding: const EdgeInsets.only(bottom: 88, top: 8),
               itemCount: songs.length,
               itemBuilder: (context, index) {
                 final song = songs[index];
                 return ListTile(
-                  leading: const Icon(Icons.music_note),
+                  leading: Icon(
+                    song.isCustom ? Icons.edit_note : Icons.music_note,
+                  ),
                   title: Text(song.title),
                   subtitle: Text(song.artist + ' • Tom ' + song.key),
                   trailing: IconButton(
@@ -204,7 +248,8 @@ class _RepertoireDetailScreenState extends State<RepertoireDetailScreen> {
                       setState(() => _songIds.remove(song.id));
                     },
                   ),
-                  onTap: () => Navigator.pushNamed(context, '/song', arguments: song),
+                  onTap: () =>
+                      Navigator.pushNamed(context, '/song', arguments: song),
                 );
               },
             ),
@@ -213,7 +258,12 @@ class _RepertoireDetailScreenState extends State<RepertoireDetailScreen> {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.icon, required this.title, required this.message});
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
   final IconData icon;
   final String title;
   final String message;
@@ -226,11 +276,25 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 52, color: Theme.of(context).colorScheme.primary),
+            Icon(
+              icon,
+              size: 52,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(height: 14),
-            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.68))),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.68)),
+            ),
           ],
         ),
       ),
