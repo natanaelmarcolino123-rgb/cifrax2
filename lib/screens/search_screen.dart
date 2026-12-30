@@ -296,9 +296,9 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         if (song.isCustom)
           Align(
-            alignment: Alignment.centerRight,
+            alignment: Alignment.centerLeft,
             child: Padding(
-              padding: const EdgeInsets.only(right: 16, bottom: 6),
+              padding: const EdgeInsets.only(left: 72, bottom: 6),
               child: TextButton.icon(
                 onPressed: () => _showSongActions(song),
                 icon: const Icon(Icons.more_horiz_rounded, size: 18),

@@ -78,7 +78,11 @@ void main() {
     await tester.tap(find.byKey(const Key('save-custom-song')));
     await tester.pumpAndSettle();
 
+    // A notificação de salvamento pode cobrir a primeira linha da lista.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     expect(find.text('Canção de Teste'), findsOneWidget);
+    await tester.ensureVisible(find.text('Canção de Teste'));
     await tester.tap(find.text('Canção de Teste'));
     await tester.pumpAndSettle();
 
