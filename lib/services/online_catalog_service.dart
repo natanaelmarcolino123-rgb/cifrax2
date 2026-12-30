@@ -116,6 +116,52 @@ abstract final class OnlineCatalogService {
     );
   }
 
+  /// Pesquisa apenas os hinos publicados sob o registro Harpa Cristã.
+  /// Letras e cifras continuam sujeitas às mesmas regras de autorização do catálogo.
+  static Future<List<Song>> searchHymns(String query) async {
+    final client = _client;
+    if (client == null) return <Song>[];
+
+    final term = query.trim().replaceAll('%', '').replaceAll(',', '');
+    final artistRows = await client
+        .from('artists')
+        .select('id')
+        .ilike('name', 'Harpa Cristã')
+        .eq('is_published', true)
+        .limit(1);
+    if (artistRows.isEmpty || artistRows.first['id'] is! String) {
+      return <Song>[];
+    }
+
+    final artistId = artistRows.first['id'] as String;
+    final List<dynamic> rows;
+    if (term.isEmpty) {
+      rows = await client
+          .from('songs')
+          .select(_songSelection)
+          .eq('artist_id', artistId)
+          .eq('is_published', true)
+          .eq('artists.is_published', true)
+          .order('title')
+          .limit(100);
+    } else {
+      rows = await client
+          .from('songs')
+          .select(_songSelection)
+          .eq('artist_id', artistId)
+          .eq('is_published', true)
+          .eq('artists.is_published', true)
+          .ilike('title', '%$term%')
+          .order('title')
+          .limit(100);
+    }
+
+    return rows
+        .whereType<Map>()
+        .map((row) => _songFromRow(Map<String, dynamic>.from(row)))
+        .toList(growable: false);
+  }
+
   static Future<CloudLibrary> syncLibrary({
     required List<Song> allSongs,
     required List<Song> customSongs,

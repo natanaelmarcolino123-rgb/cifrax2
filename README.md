@@ -1,4 +1,4 @@
-# CifraX 0.6.1
+# CifraX 0.7.0
 
 Aplicativo Flutter para violão, com identidade visual em grafite, violeta e ciano. O CifraX combina uma biblioteca local, ferramentas de estudo e um catálogo online controlado por publicação e autorização de conteúdo.
 
@@ -6,7 +6,8 @@ Aplicativo Flutter para violão, com identidade visual em grafite, violeta e cia
 
 - Tela inicial editorial e navegação Material 3.
 - Busca local por título e artista, sem diferenciar acentos.
-- Busca online por título de música e nome de artista no catálogo publicado.
+- Busca no catálogo CifraX e descoberta de músicas/artistas por metadados MusicBrainz, com links para as fontes externas.
+- Área dedicada à Harpa Cristã, com pesquisa por número ou título dos hinos publicados no catálogo autorizado.
 - Conta com cadastro por e-mail, entrada e encerramento de sessão via Supabase Auth.
 - Biblioteca offline com cache de músicas online já consultadas.
 - Sincronização manual de cifras pessoais, favoritos, repertórios e músicas online salvas.
@@ -34,9 +35,13 @@ cifrax://login-callback/
 
 O workflow Android configura a permissão de internet e o filtro de deep link. O app envia esse endereço nos pedidos de cadastro, reenvio de confirmação e recuperação de senha. Links antigos enviados antes dessa configuração podem continuar apontando para o endereço anterior; nesse caso, solicite um novo e-mail pelo app.
 
-## Catálogo e direitos autorais
+## Catálogo, artistas, Harpa Cristã e direitos autorais
 
-O CifraX consulta apenas artistas e músicas publicados no banco. Uma cifra só aparece publicamente quando estiver marcada como autorizada e publicada. Músicas sem cifra aprovada podem aparecer como metadados, sem exibir letra ou cifra protegida. O projeto não deve copiar letras ou cifras de sites sem licença ou autorização.
+A aba **Artistas** pesquisa metadados musicais no MusicBrainz (nomes, créditos, gravações e álbuns) e abre a ficha da fonte original. A pesquisa não baixa nem exibe letras ou cifras desse serviço. Consulte a [documentação da API MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) e respeite seus limites de requisição e termos, especialmente antes de qualquer uso comercial.
+
+A aba **Harpa Cristã** é uma coleção separada, pesquisável por número ou título. O registro da coleção já existe no banco; hinos só aparecem quando seus metadados e eventuais letras/cifras forem adicionados com direitos verificados. O app não copia o conteúdo do hinário nem de outros aplicativos. Consulte também o [site oficial da Harpa Cristã](https://www.harpacrista.com.br/).
+
+O catálogo CifraX consulta apenas artistas e músicas publicados no banco. Uma cifra só aparece publicamente quando estiver marcada como autorizada e publicada. Músicas sem cifra aprovada podem aparecer como metadados, sem exibir letra ou cifra protegida. O projeto não deve copiar letras ou cifras de sites sem licença ou autorização.
 
 ## Sincronização
 
@@ -72,7 +77,7 @@ O workflow **CifraX Flutter CI** roda em cada envio para `main`. Quando a execu�
 
 ## Limites conhecidos
 
-- O catálogo de demonstração já contém o artista CifraX Original, o álbum Sessão de Estudo e três canções originais com cifras autorizadas. Artistas externos e cifras de terceiros só devem ser publicados com licença ou autorização.
+- O catálogo de demonstração contém o artista CifraX Original, um álbum e três canções originais autorizadas. A busca de metadados externos usa MusicBrainz; ela não fornece letras/cifras. A coleção Harpa Cristã está cadastrada, mas ainda depende de registros de hinos com direitos verificados.
 - A sincronização é manual e aditiva: exclusões feitas localmente não são propagadas para a nuvem nesta versão. Nesta entrega, repertórios sincronizam associações com músicas do catálogo; cifras pessoais são sincronizadas separadamente.
 - A pesquisa online exige internet; apenas resultados consultados anteriormente ficam em cache neste aparelho.
 - O afinador por microfone ainda não está implementado.

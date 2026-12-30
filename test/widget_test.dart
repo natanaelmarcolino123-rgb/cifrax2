@@ -17,10 +17,41 @@ void main() {
     await tester.tap(find.text('Buscar').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Buscar músicas'), findsOneWidget);
+    expect(find.text('Explorar músicas'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Luz no Caminho'), findsOneWidget);
     expect(find.text('Criar cifra'), findsOneWidget);
+  });
+
+  testWidgets('a área da Harpa Cristã tem pesquisa própria e fonte oficial',
+      (tester) async {
+    await tester.pumpWidget(const CifraXApp(enablePersistence: false));
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Harpa Cristã'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Harpa Cristã'), findsOneWidget);
+    expect(find.text('Site oficial da Harpa Cristã'), findsOneWidget);
+    expect(find.text('Número ou título do hino'), findsOneWidget);
+    expect(
+      find.textContaining('autorização'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a área de artistas identifica o catálogo de metadados',
+      (tester) async {
+    await tester.pumpWidget(const CifraXApp(enablePersistence: false));
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Artistas'));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration!.hintText, 'Nome do artista ou banda');
   });
 
   testWidgets('é possível criar, pesquisar e transpor uma cifra própria',
