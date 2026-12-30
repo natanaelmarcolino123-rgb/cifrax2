@@ -6,6 +6,7 @@ import 'data/sample_songs.dart';
 import 'models/repertoire.dart';
 import 'models/song.dart';
 import 'screens/chord_library_screen.dart';
+import 'screens/create_song_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/metronome_screen.dart';
@@ -26,10 +27,13 @@ class _CifraXAppState extends State<CifraXApp> {
   int _selectedIndex = 0;
   final Set<String> _favoriteIds = <String>{};
   List<Repertoire> _repertoires = <Repertoire>[];
+  List<Song> _customSongs = <Song>[];
   SharedPreferencesAsync? _preferences;
 
+  List<Song> get _allSongs => [...sampleSongs, ..._customSongs];
+
   List<Song> get _favorites =>
-      sampleSongs.where((song) => _favoriteIds.contains(song.id)).toList();
+      _allSongs.where((song) => _favoriteIds.contains(song.id)).toList();
 
   @override
   void initState() {
@@ -44,24 +48,41 @@ class _CifraXAppState extends State<CifraXApp> {
     try {
       final prefs = _preferences;
       if (prefs == null) return;
-      final savedFavorites = await prefs.getStringList('favorite_ids') ?? <String>[];
+      final savedFavorites =
+          await prefs.getStringList('favorite_ids') ?? <String>[];
       final rawRepertoires = await prefs.getString('repertoires_json');
+      final rawCustomSongs = await prefs.getString('custom_songs_json');
+
       var savedRepertoires = <Repertoire>[];
       if (rawRepertoires != null && rawRepertoires.isNotEmpty) {
         final decoded = jsonDecode(rawRepertoires);
         if (decoded is List) {
           savedRepertoires = decoded
               .whereType<Map>()
-              .map((item) => Repertoire.fromJson(Map<String, dynamic>.from(item)))
+              .map((item) =>
+                  Repertoire.fromJson(Map<String, dynamic>.from(item)))
               .toList();
         }
       }
+
+      var savedCustomSongs = <Song>[];
+      if (rawCustomSongs != null && rawCustomSongs.isNotEmpty) {
+        final decoded = jsonDecode(rawCustomSongs);
+        if (decoded is List) {
+          savedCustomSongs = decoded
+              .whereType<Map>()
+              .map((item) => Song.fromJson(Map<String, dynamic>.from(item)))
+              .toList();
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _favoriteIds
           ..clear()
           ..addAll(savedFavorites);
         _repertoires = savedRepertoires;
+        _customSongs = savedCustomSongs;
       });
     } catch (_) {
       // A falha de leitura não impede a abertura do aplicativo.
@@ -77,6 +98,10 @@ class _CifraXAppState extends State<CifraXApp> {
         'repertoires_json',
         jsonEncode(_repertoires.map((item) => item.toJson()).toList()),
       );
+      await prefs.setString(
+        'custom_songs_json',
+        jsonEncode(_customSongs.map((song) => song.toJson()).toList()),
+      );
     } catch (_) {
       // A interface continua utilizável mesmo se o armazenamento falhar.
     }
@@ -89,6 +114,21 @@ class _CifraXAppState extends State<CifraXApp> {
       }
     });
     unawaited(_saveData());
+  }
+
+  Future<void> _createSong() async {
+    final song = await _navigatorKey.currentState?.push<Song>(
+      MaterialPageRoute<Song>(
+        builder: (_) => const CreateSongScreen(),
+      ),
+    );
+    if (song == null || !mounted) return;
+    setState(() => _customSongs = [..._customSongs, song]);
+    unawaited(_saveData());
+    setState(() => _selectedIndex = 1);
+    ScaffoldMessenger.of(_navigatorKey.currentContext!).showSnackBar(
+      const SnackBar(content: Text('Cifra salva na sua biblioteca.')),
+    );
   }
 
   void _createRepertoire(String name) {
@@ -108,7 +148,8 @@ class _CifraXAppState extends State<CifraXApp> {
   void _addSongToRepertoire(String repertoireId, String songId) {
     setState(() {
       _repertoires = _repertoires.map((repertoire) {
-        if (repertoire.id != repertoireId || repertoire.songIds.contains(songId)) {
+        if (repertoire.id != repertoireId ||
+            repertoire.songIds.contains(songId)) {
           return repertoire;
         }
         return repertoire.copyWith(songIds: [...repertoire.songIds, songId]);
@@ -154,10 +195,13 @@ class _CifraXAppState extends State<CifraXApp> {
         onOpenChordLibrary: _openChordLibrary,
       ),
       SearchScreen(
+        songs: _allSongs,
         isFavorite: (id) => _favoriteIds.contains(id),
         onFavoriteChanged: _toggleFavorite,
+        onCreateSong: _createSong,
       ),
       LibraryScreen(
+        allSongs: _allSongs,
         favorites: _favorites,
         repertoires: _repertoires,
         onFavoriteChanged: _toggleFavorite,
