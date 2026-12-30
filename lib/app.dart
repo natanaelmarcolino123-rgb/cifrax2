@@ -1,24 +1,86 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'data/sample_songs.dart';
+import 'models/repertoire.dart';
 import 'models/song.dart';
+import 'screens/chord_library_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
+import 'screens/metronome_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/song_detail_screen.dart';
 
 class CifraXApp extends StatefulWidget {
-  const CifraXApp({super.key});
+  const CifraXApp({super.key, this.enablePersistence = true});
+
+  final bool enablePersistence;
 
   @override
   State<CifraXApp> createState() => _CifraXAppState();
 }
 
 class _CifraXAppState extends State<CifraXApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
   int _selectedIndex = 0;
   final Set<String> _favoriteIds = <String>{};
+  List<Repertoire> _repertoires = <Repertoire>[];
+  SharedPreferencesAsync? _preferences;
 
   List<Song> get _favorites =>
       sampleSongs.where((song) => _favoriteIds.contains(song.id)).toList();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enablePersistence) {
+      _preferences = SharedPreferencesAsync();
+      unawaited(_restoreData());
+    }
+  }
+
+  Future<void> _restoreData() async {
+    try {
+      final prefs = _preferences;
+      if (prefs == null) return;
+      final savedFavorites = await prefs.getStringList('favorite_ids') ?? <String>[];
+      final rawRepertoires = await prefs.getString('repertoires_json');
+      var savedRepertoires = <Repertoire>[];
+      if (rawRepertoires != null && rawRepertoires.isNotEmpty) {
+        final decoded = jsonDecode(rawRepertoires);
+        if (decoded is List) {
+          savedRepertoires = decoded
+              .whereType<Map>()
+              .map((item) => Repertoire.fromJson(Map<String, dynamic>.from(item)))
+              .toList();
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _favoriteIds
+          ..clear()
+          ..addAll(savedFavorites);
+        _repertoires = savedRepertoires;
+      });
+    } catch (_) {
+      // A falha de leitura não impede a abertura do aplicativo.
+    }
+  }
+
+  Future<void> _saveData() async {
+    try {
+      final prefs = _preferences;
+      if (prefs == null) return;
+      await prefs.setStringList('favorite_ids', _favoriteIds.toList());
+      await prefs.setString(
+        'repertoires_json',
+        jsonEncode(_repertoires.map((item) => item.toJson()).toList()),
+      );
+    } catch (_) {
+      // A interface continua utilizável mesmo se o armazenamento falhar.
+    }
+  }
 
   void _toggleFavorite(Song song) {
     setState(() {
@@ -26,6 +88,57 @@ class _CifraXAppState extends State<CifraXApp> {
         _favoriteIds.remove(song.id);
       }
     });
+    unawaited(_saveData());
+  }
+
+  void _createRepertoire(String name) {
+    setState(() {
+      _repertoires = [
+        ..._repertoires,
+        Repertoire(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          name: name,
+          songIds: const <String>[],
+        ),
+      ];
+    });
+    unawaited(_saveData());
+  }
+
+  void _addSongToRepertoire(String repertoireId, String songId) {
+    setState(() {
+      _repertoires = _repertoires.map((repertoire) {
+        if (repertoire.id != repertoireId || repertoire.songIds.contains(songId)) {
+          return repertoire;
+        }
+        return repertoire.copyWith(songIds: [...repertoire.songIds, songId]);
+      }).toList();
+    });
+    unawaited(_saveData());
+  }
+
+  void _removeSongFromRepertoire(String repertoireId, String songId) {
+    setState(() {
+      _repertoires = _repertoires.map((repertoire) {
+        if (repertoire.id != repertoireId) return repertoire;
+        return repertoire.copyWith(
+          songIds: repertoire.songIds.where((id) => id != songId).toList(),
+        );
+      }).toList();
+    });
+    unawaited(_saveData());
+  }
+
+  void _openMetronome() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const MetronomeScreen()),
+    );
+  }
+
+  void _openChordLibrary() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const ChordLibraryScreen()),
+    );
   }
 
   @override
@@ -35,19 +148,28 @@ class _CifraXAppState extends State<CifraXApp> {
     const accent = Color(0xFF55D6E8);
 
     final pages = <Widget>[
-      HomeScreen(onNavigate: (index) => setState(() => _selectedIndex = index)),
+      HomeScreen(
+        onNavigate: (index) => setState(() => _selectedIndex = index),
+        onOpenMetronome: _openMetronome,
+        onOpenChordLibrary: _openChordLibrary,
+      ),
       SearchScreen(
         isFavorite: (id) => _favoriteIds.contains(id),
         onFavoriteChanged: _toggleFavorite,
       ),
       LibraryScreen(
         favorites: _favorites,
+        repertoires: _repertoires,
         onFavoriteChanged: _toggleFavorite,
+        onCreateRepertoire: _createRepertoire,
+        onAddSongToRepertoire: _addSongToRepertoire,
+        onRemoveSongFromRepertoire: _removeSongFromRepertoire,
       ),
       const _ProfileScreen(),
     ];
 
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'CifraX',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -122,7 +244,7 @@ class _ProfileScreen extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Seu espaço no CifraX.\n\nConfigurações e sincronização serão adicionadas nas próximas etapas.',
+            'Seu espaço no CifraX.\n\nMais configurações serão adicionadas nas próximas versões.',
             textAlign: TextAlign.center,
           ),
         ),
