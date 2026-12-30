@@ -19,6 +19,28 @@ void main() {
     expect(find.text('Buscar músicas'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Luz no Caminho'), findsOneWidget);
+    expect(find.text('Criar cifra'), findsOneWidget);
+  });
+
+  testWidgets('é possível criar e pesquisar uma cifra própria', (tester) async {
+    await tester.pumpWidget(const CifraXApp(enablePersistence: false));
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Criar cifra'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('song-title')), 'Canção de Teste');
+    await tester.enterText(find.byKey(const Key('song-artist')), 'Meu repertório');
+    await tester.enterText(
+      find.byKey(const Key('song-content')),
+      'G  D  Em  C\nMinha letra de teste',
+    );
+    await tester.tap(find.byKey(const Key('save-custom-song')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Canção de Teste'), findsOneWidget);
+    expect(find.textContaining('Minha cifra'), findsNothing);
   });
 
   testWidgets('o botão de favorito atualiza na tela da cifra', (tester) async {
