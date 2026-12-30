@@ -123,6 +123,42 @@ class _SearchScreenState extends State<SearchScreen> {
     );
     if (confirmed == true) widget.onDeleteSong(song);
   }
+  Future<void> _showSongActions(Song song) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.music_note_rounded),
+              title: Text(song.title),
+              subtitle: Text(song.artist),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Editar'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                widget.onEditSong(song);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded),
+              title: const Text('Excluir'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                unawaited(_confirmDelete(song));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _songTile(Song song) {
     final isFavorite = widget.isFavorite(song.id);
@@ -165,33 +201,10 @@ class _SearchScreenState extends State<SearchScreen> {
             onPressed: () => widget.onFavoriteChanged(song),
           ),
           if (song.isCustom)
-            PopupMenuButton<String>(
+            IconButton(
               tooltip: 'Opções da cifra',
-              onSelected: (value) {
-                if (value == 'edit') {
-                  widget.onEditSong(song);
-                } else if (value == 'delete') {
-                  unawaited(_confirmDelete(song));
-                }
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'edit',
-                  child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('Editar'),
-                    dense: true,
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: ListTile(
-                    leading: Icon(Icons.delete_outline),
-                    title: Text('Excluir'),
-                    dense: true,
-                  ),
-                ),
-              ],
+              icon: const Icon(Icons.more_vert_rounded),
+              onPressed: () => unawaited(_showSongActions(song)),
             ),
         ],
       ),
