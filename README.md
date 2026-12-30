@@ -1,22 +1,20 @@
 # CifraX
 
-Aplicativo Flutter de cifras e ferramentas para violão, com identidade visual escura e detalhes em ciano.
+Aplicativo Flutter de cifras e ferramentas para violão, com identidade visual própria em grafite, violeta e ciano.
 
 ## Recursos
 
-- Tela inicial com atalhos e navegação inferior.
+- Tela inicial editorial com fotografia de estúdio incluída no aplicativo.
 - Busca local nas músicas de demonstração e nas cifras criadas pelo usuário.
 - Criação de cifras próprias com título, artista, tom original, letra e acordes.
 - Cifras próprias salvas localmente no aparelho.
-- Visualização de cifras com transposição de tons e acordes, incluindo extensões entre parênteses como `B(add11)`.
-- Seletor de capotraste e rolagem automática.
-- Cópia rápida da cifra já com a transposição aplicada.
-- Favoritos salvos no aparelho.
-- Criação de repertórios com músicas de demonstração e cifras próprias.
-- Metrônomo ajustável de 40 a 240 BPM, com clique do sistema e vibração.
+- Visualização de cifras com acordes destacados, seções identificadas e tamanho de texto ajustável.
+- Transposição de tons e acordes, incluindo extensões entre parênteses como `B(add11)`.
+- Seletor de capotraste, rolagem automática e cópia rápida da cifra transposta.
+- Favoritos e repertórios salvos no aparelho.
+- Metrônomo ajustável de 40 a 240 BPM.
 - Biblioteca visual de acordes abertos comuns.
-- Testes automatizados iniciais.
-- GitHub Actions para analisar, testar e compilar um APK Android.
+- Testes automatizados e GitHub Actions para análise, testes e APK Android.
 
 ## Tecnologias
 
@@ -42,17 +40,9 @@ O workflow **CifraX Flutter CI** roda automaticamente a cada envio para a branch
 
 ## Limites atuais
 
-- A busca utiliza as músicas de demonstração e as cifras criadas manualmente no aparelho; ainda não existe catálogo online de cifras.
+- A busca utiliza as músicas de demonstração e as cifras criadas manualmente no aparelho; ainda não existe catálogo online.
 - Cifras próprias, favoritos e repertórios ficam no armazenamento local e ainda não sincronizam entre dispositivos.
 - O afinador por microfone ainda não foi implementado.
 - O metrônomo usa o clique e a vibração do sistema; o som pode variar conforme o aparelho.
 - Os diagramas de acordes são uma referência inicial; revise as digitações antes de uma apresentação.
 - O aplicativo ainda é um protótipo e precisa de testes em aparelhos reais antes de distribuição.
-
-## Próximas etapas
-
-- Afinador real com permissão de microfone e detecção de frequência.
-- Catálogo de cifras com fonte de dados autorizada.
-- Edição, exclusão, importação e compartilhamento de cifras próprias.
-- Repertórios com ordenação e compartilhamento.
-- Ajustes de acessibilidade e testes em diferentes tamanhos de tela.

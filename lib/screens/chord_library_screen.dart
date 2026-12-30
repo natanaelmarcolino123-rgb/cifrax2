@@ -59,7 +59,8 @@ class _ChordLibraryScreenState extends State<ChordLibraryScreen> {
                         icon: const Icon(Icons.close),
                       ),
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16)),
+                  borderRadius: BorderRadius.circular(17),
+                ),
               ),
             ),
           ),
@@ -76,7 +77,8 @@ class _ChordLibraryScreenState extends State<ChordLibraryScreen> {
                       mainAxisSpacing: 12,
                     ),
                     itemCount: filtered.length,
-                    itemBuilder: (context, index) => _ChordCard(chord: filtered[index]),
+                    itemBuilder: (context, index) =>
+                        _ChordCard(chord: filtered[index]),
                   ),
           ),
         ],
@@ -100,21 +102,33 @@ class _ChordCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     return Card(
-      color: const Color(0xFF1A2028),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
-            Text(chord.name,
-                style: TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.bold, color: accent)),
+            Text(
+              chord.name,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                color: accent,
+              ),
+            ),
             const SizedBox(height: 6),
-            Expanded(child: CustomPaint(
-              painter: _ChordPainter(chord.frets, Theme.of(context).colorScheme.onSurface),
-              size: const Size(130, 130),
-            )),
-            const Text('E  A  D  G  B  e',
-                style: TextStyle(fontSize: 10, color: Colors.white60)),
+            Expanded(
+              child: CustomPaint(
+                painter: _ChordPainter(
+                  chord.frets,
+                  Theme.of(context).colorScheme.onSurface,
+                  accent,
+                ),
+                size: const Size(130, 130),
+              ),
+            ),
+            const Text(
+              'E  A  D  G  B  e',
+              style: TextStyle(fontSize: 10, color: Colors.white60),
+            ),
           ],
         ),
       ),
@@ -123,9 +137,10 @@ class _ChordCard extends StatelessWidget {
 }
 
 class _ChordPainter extends CustomPainter {
-  _ChordPainter(this.frets, this.color);
+  _ChordPainter(this.frets, this.color, this.accent);
   final List<int> frets;
   final Color color;
+  final Color accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -155,15 +170,19 @@ class _ChordPainter extends CustomPainter {
       final fret = frets[i];
       final x = left + i * stringGap;
       if (fret == 0) {
-        canvas.drawCircle(Offset(x, 8), 3.5, Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2);
+        canvas.drawCircle(
+          Offset(x, 8),
+          3.5,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2,
+        );
       } else if (fret > 0) {
         canvas.drawCircle(
           Offset(x, top + (fret - 0.5) * fretGap),
           5.5,
-          Paint()..color = ThemeColor.accent,
+          Paint()..color = accent,
         );
       } else {
         final mark = TextPainter(
@@ -177,9 +196,7 @@ class _ChordPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ChordPainter oldDelegate) =>
-      oldDelegate.frets != frets || oldDelegate.color != color;
-}
-
-class ThemeColor {
-  static const accent = Color(0xFF55D6E8);
+      oldDelegate.frets != frets ||
+      oldDelegate.color != color ||
+      oldDelegate.accent != accent;
 }
