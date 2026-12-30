@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/auth_error_messages.dart';
-import '../services/online_catalog_service.dart';
 import '../services/supabase_service.dart';
 
 class AccountScreen extends StatefulWidget {
