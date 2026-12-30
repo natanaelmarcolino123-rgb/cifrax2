@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/song.dart';
+import '../services/chord_transposer.dart';
 
 class SongDetailScreen extends StatefulWidget {
   const SongDetailScreen({
@@ -20,18 +21,6 @@ class SongDetailScreen extends StatefulWidget {
 }
 
 class _SongDetailScreenState extends State<SongDetailScreen> {
-  static const _notes = [
-    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'
-  ];
-
-  static final _chordPattern = RegExp(
-    r'(?<![A-Za-z0-9])([A-G](?:#|b)?)(maj(?:7|9|11|13)?|m(?:7b5|7|9|11|13)?|dim|aug|sus2|sus4|sus|add9|add11|6|7|9|11|13)?(\((?:add)?(?:b|#)?(?:5|9|11|13)\))?(?:/([A-G](?:#|b)?))?(?![A-Za-z0-9])',
-  );
-
-  static final _chordTokenPattern = RegExp(
-    r'^[A-G](?:#|b)?(?:maj(?:7|9|11|13)?|m(?:7b5|7|9|11|13)?|dim|aug|sus2|sus4|sus|add9|add11|6|7|9|11|13)?(?:\((?:add)?(?:b|#)?(?:5|9|11|13)\))?(?:/[A-G](?:#|b)?)?$',
-  );
-
   late bool _isFavorite;
   int _transpose = 0;
   int _capo = 0;
@@ -39,6 +28,17 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
   bool _autoScroll = false;
   final ScrollController _scrollController = ScrollController();
   Timer? _scrollTimer;
+
+  int get _shapeOffset => _transpose - _capo;
+
+  String get _soundingKey =>
+      ChordTransposer.transposeChord(widget.song.key, _transpose);
+
+  String get _shapeKey =>
+      ChordTransposer.transposeChord(widget.song.key, _shapeOffset);
+
+  String get _displayContent =>
+      ChordTransposer.transposeText(widget.song.content, _shapeOffset);
 
   @override
   void initState() {
@@ -61,57 +61,13 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
     super.dispose();
   }
 
-  String _transposeRoot(String root) {
-    const enharmonic = <String, String>{
-      'Db': 'C#',
-      'Eb': 'D#',
-      'Gb': 'F#',
-      'Ab': 'G#',
-      'Bb': 'A#',
-    };
-    final normalized = enharmonic[root] ?? root;
-    final index = _notes.indexOf(normalized);
-    if (index < 0) return root;
-    return _notes[(index + _transpose % 12 + 12) % 12];
-  }
-
-  String _transposeText(String text) {
-    if (_transpose == 0) return text;
-
-    return text.split('\n').map((line) {
-      final leading = RegExp(r'^\s*').firstMatch(line)!.group(0)!;
-      final unindented = line.substring(leading.length);
-      final section = RegExp(r'^(\[[^\]]+\]\s*)').firstMatch(unindented);
-      final prefix = section?.group(0) ?? '';
-      final chordLine = unindented.substring(prefix.length);
-      final tokens = chordLine.trim().isEmpty
-          ? <String>[]
-          : chordLine.trim().split(RegExp(r'\s+'));
-      final isChordLine = tokens.isNotEmpty &&
-          tokens.every((token) => _chordTokenPattern.hasMatch(token));
-
-      if (!isChordLine) return line;
-
-      final changed = chordLine.replaceAllMapped(_chordPattern, (match) {
-        final root = _transposeRoot(match.group(1)!);
-        final suffix = match.group(2) ?? '';
-        final extension = match.group(3) ?? '';
-        final bass = match.group(4);
-        return '${root}${suffix}${extension}'
-            '${bass == null ? '' : '/${_transposeRoot(bass)}'}';
-      });
-      return leading + prefix + changed;
-    }).join('\n');
-  }
-
   bool _isChordLine(String line) {
     final tokens = line.trim().split(RegExp(r'\s+'));
-    return tokens.isNotEmpty &&
-        tokens.every((token) => _chordTokenPattern.hasMatch(token));
+    return tokens.isNotEmpty && tokens.every(ChordTransposer.isChordToken);
   }
 
   List<TextSpan> _buildLyricsSpans(Color accent) {
-    final lines = _transposeText(widget.song.content).split('\n');
+    final lines = _displayContent.split('\n');
     final spans = <TextSpan>[];
 
     for (final line in lines) {
@@ -125,7 +81,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
         final label = section.group(1)!;
         final remainder = section.group(2) ?? '';
         spans.add(TextSpan(
-          text: '$label\n',
+          text: label + '\n',
           style: TextStyle(
             color: accent,
             fontSize: _fontSize * 0.82,
@@ -148,19 +104,19 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
   TextSpan _lineSpan(String line, Color accent) {
     if (_isChordLine(line)) {
       return TextSpan(
-        text: '$line\n',
+        text: line + '\n',
         style: TextStyle(
           color: accent,
           fontSize: _fontSize * 0.86,
           fontWeight: FontWeight.w900,
           letterSpacing: 0.7,
-          height: 1.75,
+          height: 1.85,
           backgroundColor: accent.withValues(alpha: 0.10),
         ),
       );
     }
     return TextSpan(
-      text: '$line\n',
+      text: line + '\n',
       style: TextStyle(
         color: const Color(0xFFF0EFF8),
         fontSize: _fontSize,
@@ -176,12 +132,16 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
   }
 
   Future<void> _copyChordSheet() async {
-    await Clipboard.setData(
-      ClipboardData(text: _transposeText(widget.song.content)),
-    );
+    await Clipboard.setData(ClipboardData(text: _displayContent));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Cifra copiada com o tom selecionado.')),
+      SnackBar(
+        content: Text(
+          _capo == 0
+              ? 'Cifra copiada no tom selecionado.'
+              : 'Cifra copiada com as formas para capotraste $_capo.',
+        ),
+      ),
     );
   }
 
@@ -238,7 +198,6 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final transposedKey = _transposeText(widget.song.key);
     final accent = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
@@ -275,7 +234,9 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                 : 'Adicionar aos favoritos',
             onPressed: _toggleFavorite,
             icon: Icon(
-              _isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              _isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
             ),
           ),
         ],
@@ -305,7 +266,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 11),
                 Row(
                   children: [
                     IconButton(
@@ -323,17 +284,17 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                         child: Column(
                           children: [
                             const Text(
-                              'TOM',
+                              'TOM QUE SOA',
                               style: TextStyle(
                                 color: Colors.white54,
                                 fontSize: 9,
-                                letterSpacing: 1.5,
+                                letterSpacing: 1.2,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              transposedKey,
+                              _soundingKey,
                               style: TextStyle(
                                 color: accent,
                                 fontSize: 22,
@@ -349,7 +310,27 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                       onPressed: () => setState(() => _transpose++),
                       icon: const Icon(Icons.add_circle_outline_rounded),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.music_note_rounded,
+                      color: Color(0xFF55D6E8),
+                      size: 19,
+                    ),
                     const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Capotraste',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                     DropdownButton<int>(
                       value: _capo,
                       underline: const SizedBox.shrink(),
@@ -358,7 +339,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                         13,
                         (index) => DropdownMenuItem(
                           value: index,
-                          child: Text(index == 0 ? 'Sem capo' : 'Capo $index'),
+                          child: Text(index == 0 ? 'Desligado' : 'Casa $index'),
                         ),
                       ),
                       onChanged: (value) =>
@@ -366,7 +347,20 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                if (_capo > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2, top: 1),
+                    child: Text(
+                      'Com capo $_capo, faça as formas de $_shapeKey para soar em $_soundingKey.',
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 10,
+                        height: 1.35,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 9),
                 Wrap(
                   spacing: 7,
                   runSpacing: 7,
@@ -388,7 +382,9 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                       ),
                     ),
                     _toolButton(
-                      icon: Icons.play_circle_outline_rounded,
+                      icon: _autoScroll
+                          ? Icons.pause_circle_outline_rounded
+                          : Icons.play_circle_outline_rounded,
                       label: _autoScroll ? 'Pausar' : 'Rolar',
                       selected: _autoScroll,
                       onPressed: _toggleAutoScroll,
@@ -426,15 +422,14 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                   ),
                 ),
                 const Spacer(),
-                if (_capo > 0)
-                  Text(
-                    'Capo na casa $_capo',
-                    style: TextStyle(
-                      color: accent,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
+                Text(
+                  'Formas: ' + _shapeKey,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
               ],
             ),
           ),

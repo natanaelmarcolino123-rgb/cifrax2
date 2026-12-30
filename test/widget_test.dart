@@ -62,6 +62,77 @@ void main() {
     expect(displayedChordSheet, contains('Minha letra de teste'));
   });
 
+  testWidgets('o capotraste muda as formas sem mudar o tom que soa',
+      (tester) async {
+    await tester.pumpWidget(const CifraXApp(enablePersistence: false));
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Luz no Caminho'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Casa 2').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tom que soa'), findsOneWidget);
+    expect(find.text('G'), findsOneWidget);
+    expect(find.text('Formas: F'), findsOneWidget);
+    expect(
+      find.text('Com capo 2, faça as formas de F para soar em G.'),
+      findsOneWidget,
+    );
+
+    final selectable =
+        tester.widget<SelectableText>(find.byType(SelectableText));
+    expect(
+      selectable.textSpan!.toPlainText(),
+      contains('[Intro]\nF  C  Dm  A#'),
+    );
+  });
+
+  testWidgets('uma cifra própria pode ser editada e excluída', (tester) async {
+    await tester.pumpWidget(const CifraXApp(enablePersistence: false));
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Criar cifra'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('song-title')),
+      'Minha Cifra',
+    );
+    await tester.enterText(
+      find.byKey(const Key('song-content')),
+      'G  D\nLetra original',
+    );
+    await tester.tap(find.byKey(const Key('save-custom-song')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Opções da cifra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('song-title')),
+      'Minha Cifra Atualizada',
+    );
+    await tester.tap(find.byKey(const Key('save-custom-song')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minha Cifra Atualizada'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Opções da cifra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excluir').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minha Cifra Atualizada'), findsNothing);
+  });
+
   testWidgets('o botão de favorito atualiza na tela da cifra', (tester) async {
     await tester.pumpWidget(const CifraXApp(enablePersistence: false));
     await tester.tap(find.text('Buscar').last);

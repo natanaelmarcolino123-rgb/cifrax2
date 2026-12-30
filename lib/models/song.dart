@@ -25,13 +25,18 @@ class Song {
       };
 
   factory Song.fromJson(Map<String, dynamic> json) {
+    String stringValue(String key, String fallback) {
+      final value = json[key];
+      return value is String ? value : fallback;
+    }
+
     return Song(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      artist: json['artist'] as String? ?? 'Minha cifra',
-      key: json['key'] as String? ?? 'C',
-      content: json['content'] as String? ?? '',
-      isCustom: json['isCustom'] as bool? ?? true,
+      id: stringValue('id', ''),
+      title: stringValue('title', 'Sem título'),
+      artist: stringValue('artist', 'Minha cifra'),
+      key: stringValue('key', 'C'),
+      content: stringValue('content', ''),
+      isCustom: json['isCustom'] is bool ? json['isCustom'] as bool : true,
     );
   }
 }

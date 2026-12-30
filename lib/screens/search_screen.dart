@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/song.dart';
 
@@ -8,12 +9,16 @@ class SearchScreen extends StatefulWidget {
     required this.isFavorite,
     required this.onFavoriteChanged,
     required this.onCreateSong,
+    required this.onEditSong,
+    required this.onDeleteSong,
   });
 
   final List<Song> songs;
   final bool Function(String id) isFavorite;
   final ValueChanged<Song> onFavoriteChanged;
   final VoidCallback onCreateSong;
+  final ValueChanged<Song> onEditSong;
+  final ValueChanged<Song> onDeleteSong;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -29,19 +34,50 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
+  String _normalize(String value) {
+    return value
+        .toLowerCase()
+        .replaceAll(RegExp('[áàãâä]'), 'a')
+        .replaceAll(RegExp('[éèêë]'), 'e')
+        .replaceAll(RegExp('[íìîï]'), 'i')
+        .replaceAll(RegExp('[óòõôö]'), 'o')
+        .replaceAll(RegExp('[úùûü]'), 'u')
+        .replaceAll('ç', 'c');
+  }
+
+  Future<void> _confirmDelete(Song song) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Excluir cifra?'),
+        content: Text('“' + song.title + '” será removida deste aparelho.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) widget.onDeleteSong(song);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final query = _query.trim().toLowerCase();
+    final query = _normalize(_query.trim());
     final results = widget.songs
-        .where((song) =>
-            '${song.title} ${song.artist}'.toLowerCase().contains(query))
+        .where((song) => _normalize(song.title + ' ' + song.artist).contains(query))
         .toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Buscar músicas')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: widget.onCreateSong,
-        icon: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
         label: const Text('Criar cifra'),
       ),
       body: Column(
@@ -51,14 +87,15 @@ class _SearchScreenState extends State<SearchScreen> {
             child: TextField(
               controller: _controller,
               onChanged: (value) => setState(() => _query = value),
+              textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Digite música ou artista',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
                         tooltip: 'Limpar busca',
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close_rounded),
                         onPressed: () {
                           _controller.clear();
                           setState(() => _query = '');
@@ -98,34 +135,79 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 96),
+                : ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 100, top: 2),
                     itemCount: results.length,
+                    separatorBuilder: (_, __) =>
+                        const Divider(height: 1, indent: 72, endIndent: 16),
                     itemBuilder: (context, index) {
                       final song = results[index];
                       return ListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
                         leading: CircleAvatar(
+                          backgroundColor: const Color(0x22A78BFA),
                           child: Icon(
-                            song.isCustom
-                                ? Icons.edit_note
-                                : Icons.music_note,
+                            song.isCustom ? Icons.edit_note_rounded : Icons.music_note_rounded,
+                            color: const Color(0xFFA78BFA),
                           ),
                         ),
-                        title: Text(song.title),
+                        title: Text(
+                          song.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                         subtitle: Text(
-                          '${song.artist} • Tom ${song.key}'
-                          '${song.isCustom ? ' • Minha cifra' : ''}',
+                          song.artist + ' • Tom ' + song.key +
+                              (song.isCustom ? ' • Minha cifra' : ''),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: IconButton(
-                          tooltip: widget.isFavorite(song.id)
-                              ? 'Remover dos favoritos'
-                              : 'Adicionar aos favoritos',
-                          icon: Icon(
-                            widget.isFavorite(song.id)
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                          ),
-                          onPressed: () => widget.onFavoriteChanged(song),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: widget.isFavorite(song.id)
+                                  ? 'Remover dos favoritos'
+                                  : 'Adicionar aos favoritos',
+                              icon: Icon(
+                                widget.isFavorite(song.id)
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                              ),
+                              onPressed: () => widget.onFavoriteChanged(song),
+                            ),
+                            if (song.isCustom)
+                              PopupMenuButton<String>(
+                                tooltip: 'Opções da cifra',
+                                onSelected: (value) {
+                                  if (value == 'edit') {
+                                    widget.onEditSong(song);
+                                  } else if (value == 'delete') {
+                                    unawaited(_confirmDelete(song));
+                                  }
+                                },
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: ListTile(
+                                      leading: Icon(Icons.edit_outlined),
+                                      title: Text('Editar'),
+                                      dense: true,
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: ListTile(
+                                      leading: Icon(Icons.delete_outline),
+                                      title: Text('Excluir'),
+                                      dense: true,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
                         ),
                         onTap: () => Navigator.pushNamed(
                           context,

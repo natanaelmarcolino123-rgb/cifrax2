@@ -24,12 +24,16 @@ class Repertoire {
       };
 
   factory Repertoire.fromJson(Map<String, dynamic> json) {
+    final rawSongIds = json['songIds'];
+    final songIds = rawSongIds is List
+        ? rawSongIds.whereType<String>().toList()
+        : <String>[];
+    final id = json['id'];
+    final name = json['name'];
     return Repertoire(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      songIds: (json['songIds'] as List<dynamic>? ?? const [])
-          .whereType<String>()
-          .toList(),
+      id: id is String ? id : '',
+      name: name is String ? name : 'Repertório sem nome',
+      songIds: songIds,
     );
   }
 }

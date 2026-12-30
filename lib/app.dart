@@ -29,6 +29,7 @@ class _CifraXAppState extends State<CifraXApp> {
   List<Repertoire> _repertoires = <Repertoire>[];
   List<Song> _customSongs = <Song>[];
   SharedPreferencesAsync? _preferences;
+  Future<void> _saveQueue = Future<void>.value();
 
   List<Song> get _allSongs => [...sampleSongs, ..._customSongs];
 
@@ -44,67 +45,101 @@ class _CifraXAppState extends State<CifraXApp> {
     }
   }
 
-  Future<void> _restoreData() async {
+  Future<List<String>> _loadFavorites(SharedPreferencesAsync prefs) async {
     try {
-      final prefs = _preferences;
-      if (prefs == null) return;
-      final savedFavorites =
-          await prefs.getStringList('favorite_ids') ?? <String>[];
-      final rawRepertoires = await prefs.getString('repertoires_json');
-      final rawCustomSongs = await prefs.getString('custom_songs_json');
-
-      var savedRepertoires = <Repertoire>[];
-      if (rawRepertoires != null && rawRepertoires.isNotEmpty) {
-        final decoded = jsonDecode(rawRepertoires);
-        if (decoded is List) {
-          savedRepertoires = decoded
-              .whereType<Map>()
-              .map((item) =>
-                  Repertoire.fromJson(Map<String, dynamic>.from(item)))
-              .toList();
-        }
-      }
-
-      var savedCustomSongs = <Song>[];
-      if (rawCustomSongs != null && rawCustomSongs.isNotEmpty) {
-        final decoded = jsonDecode(rawCustomSongs);
-        if (decoded is List) {
-          savedCustomSongs = decoded
-              .whereType<Map>()
-              .map((item) => Song.fromJson(Map<String, dynamic>.from(item)))
-              .toList();
-        }
-      }
-
-      if (!mounted) return;
-      setState(() {
-        _favoriteIds
-          ..clear()
-          ..addAll(savedFavorites);
-        _repertoires = savedRepertoires;
-        _customSongs = savedCustomSongs;
-      });
+      return await prefs.getStringList('favorite_ids') ?? <String>[];
     } catch (_) {
-      // A falha de leitura não impede a abertura do aplicativo.
+      return <String>[];
     }
   }
 
-  Future<void> _saveData() async {
+  Future<List<Repertoire>> _loadRepertoires(
+    SharedPreferencesAsync prefs,
+  ) async {
     try {
-      final prefs = _preferences;
-      if (prefs == null) return;
-      await prefs.setStringList('favorite_ids', _favoriteIds.toList());
-      await prefs.setString(
-        'repertoires_json',
-        jsonEncode(_repertoires.map((item) => item.toJson()).toList()),
-      );
-      await prefs.setString(
-        'custom_songs_json',
-        jsonEncode(_customSongs.map((song) => song.toJson()).toList()),
-      );
+      final raw = await prefs.getString('repertoires_json');
+      if (raw == null || raw.isEmpty) return <Repertoire>[];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <Repertoire>[];
+      final result = <Repertoire>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final repertoire =
+            Repertoire.fromJson(Map<String, dynamic>.from(item));
+        if (repertoire.id.isNotEmpty && repertoire.name.trim().isNotEmpty) {
+          result.add(repertoire);
+        }
+      }
+      return result;
     } catch (_) {
-      // A interface continua utilizável mesmo se o armazenamento falhar.
+      return <Repertoire>[];
     }
+  }
+
+  Future<List<Song>> _loadCustomSongs(SharedPreferencesAsync prefs) async {
+    try {
+      final raw = await prefs.getString('custom_songs_json');
+      if (raw == null || raw.isEmpty) return <Song>[];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <Song>[];
+      final result = <Song>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final song = Song.fromJson(Map<String, dynamic>.from(item));
+        if (song.id.isNotEmpty && song.title.trim().isNotEmpty) {
+          result.add(song);
+        }
+      }
+      return result;
+    } catch (_) {
+      return <Song>[];
+    }
+  }
+
+  Future<void> _restoreData() async {
+    final prefs = _preferences;
+    if (prefs == null) return;
+
+    // Cada conjunto é recuperado de forma independente: um JSON inválido
+    // não deve impedir que favoritos ou cifras válidas sejam restaurados.
+    final results = await Future.wait<Object>([
+      _loadFavorites(prefs),
+      _loadRepertoires(prefs),
+      _loadCustomSongs(prefs),
+    ]);
+
+    if (!mounted) return;
+    setState(() {
+      _favoriteIds
+        ..clear()
+        ..addAll(results[0] as List<String>);
+      _repertoires = results[1] as List<Repertoire>;
+      _customSongs = results[2] as List<Song>;
+    });
+  }
+
+  Future<void> _saveData() {
+    final prefs = _preferences;
+    if (prefs == null) return Future<void>.value();
+
+    final favorites = _favoriteIds.toList();
+    final repertoires =
+        _repertoires.map((item) => item.toJson()).toList(growable: false);
+    final songs =
+        _customSongs.map((item) => item.toJson()).toList(growable: false);
+
+    _saveQueue = _saveQueue.then((_) async {
+      try {
+        await prefs.setStringList('favorite_ids', favorites);
+      } catch (_) {}
+      try {
+        await prefs.setString('repertoires_json', jsonEncode(repertoires));
+      } catch (_) {}
+      try {
+        await prefs.setString('custom_songs_json', jsonEncode(songs));
+      } catch (_) {}
+    });
+    return _saveQueue;
   }
 
   void _toggleFavorite(Song song) {
@@ -126,12 +161,46 @@ class _CifraXAppState extends State<CifraXApp> {
     setState(() => _customSongs = [..._customSongs, song]);
     unawaited(_saveData());
     setState(() => _selectedIndex = 1);
+    _showMessage('Cifra salva na sua biblioteca.');
+  }
+
+  Future<void> _editSong(Song original) async {
+    final updated = await _navigatorKey.currentState?.push<Song>(
+      MaterialPageRoute<Song>(
+        builder: (_) => CreateSongScreen(initialSong: original),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() {
+      _customSongs = _customSongs
+          .map((song) => song.id == original.id ? updated : song)
+          .toList();
+    });
+    unawaited(_saveData());
+    _showMessage('Cifra atualizada.');
+  }
+
+  void _deleteSong(Song song) {
+    if (!song.isCustom) return;
+    setState(() {
+      _customSongs = _customSongs.where((item) => item.id != song.id).toList();
+      _favoriteIds.remove(song.id);
+      _repertoires = _repertoires
+          .map((item) => item.copyWith(
+                songIds: item.songIds.where((id) => id != song.id).toList(),
+              ))
+          .toList();
+    });
+    unawaited(_saveData());
+    _showMessage('Cifra excluída.');
+  }
+
+  void _showMessage(String message) {
     final context = _navigatorKey.currentContext;
-    if (context != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cifra salva na sua biblioteca.')),
-      );
-    }
+    if (context == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   void _createRepertoire(String name) {
@@ -204,6 +273,8 @@ class _CifraXAppState extends State<CifraXApp> {
         isFavorite: (id) => _favoriteIds.contains(id),
         onFavoriteChanged: _toggleFavorite,
         onCreateSong: _createSong,
+        onEditSong: _editSong,
+        onDeleteSong: _deleteSong,
       ),
       LibraryScreen(
         allSongs: _allSongs,

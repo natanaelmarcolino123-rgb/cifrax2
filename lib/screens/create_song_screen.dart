@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/song.dart';
 
 class CreateSongScreen extends StatefulWidget {
-  const CreateSongScreen({super.key});
+  const CreateSongScreen({super.key, this.initialSong});
+
+  final Song? initialSong;
 
   @override
   State<CreateSongScreen> createState() => _CreateSongScreenState();
@@ -21,6 +23,19 @@ class _CreateSongScreenState extends State<CreateSongScreen> {
   ];
 
   String _key = 'G';
+  bool get _isEditing => widget.initialSong != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final song = widget.initialSong;
+    if (song != null) {
+      _titleController.text = song.title;
+      _artistController.text = song.artist == 'Minha cifra' ? '' : song.artist;
+      _contentController.text = song.content;
+      _key = _keys.contains(song.key) ? song.key : 'C';
+    }
+  }
 
   @override
   void dispose() {
@@ -33,10 +48,12 @@ class _CreateSongScreenState extends State<CreateSongScreen> {
   void _saveSong() {
     if (!_formKey.currentState!.validate()) return;
 
+    final previous = widget.initialSong;
     final title = _titleController.text.trim();
     final artist = _artistController.text.trim();
     final song = Song(
-      id: 'custom-${DateTime.now().microsecondsSinceEpoch}',
+      id: previous?.id ??
+          'custom-' + DateTime.now().microsecondsSinceEpoch.toString(),
       title: title,
       artist: artist.isEmpty ? 'Minha cifra' : artist,
       key: _key,
@@ -53,13 +70,13 @@ class _CreateSongScreenState extends State<CreateSongScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Criar minha cifra'),
+        title: Text(_isEditing ? 'Editar minha cifra' : 'Criar minha cifra'),
         actions: [
           TextButton.icon(
             key: const Key('save-custom-song'),
             onPressed: _saveSong,
             icon: const Icon(Icons.check),
-            label: const Text('Salvar'),
+            label: Text(_isEditing ? 'Atualizar' : 'Salvar'),
           ),
           const SizedBox(width: 8),
         ],
@@ -70,14 +87,14 @@ class _CreateSongScreenState extends State<CreateSongScreen> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
             Text(
-              'Sua música, do seu jeito.',
+              _isEditing ? 'Ajuste sua cifra.' : 'Sua música, do seu jeito.',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Crie uma cifra para usar nos ensaios. Ela ficará salva neste aparelho.',
+              'Organize letra e acordes. A cifra ficará salva neste aparelho.',
               style: TextStyle(color: Colors.white.withValues(alpha: 0.68)),
             ),
             const SizedBox(height: 24),
@@ -145,11 +162,12 @@ class _CreateSongScreenState extends State<CreateSongScreen> {
               controller: _contentController,
               minLines: 12,
               maxLines: 24,
+              maxLength: 6000,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 hintText: '[Intro]\nG  D  Em  C\n\n[Verso]\nG                 D\nEscreva sua letra aqui',
-                helperText: 'Coloque os acordes nas linhas acima da letra.',
+                helperText: 'Coloque os acordes em linhas próprias, acima da letra.',
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
@@ -166,7 +184,7 @@ class _CreateSongScreenState extends State<CreateSongScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Dica: use espaços para alinhar os acordes. Depois de salvar, você poderá transpor o tom, escolher o capotraste e ativar a rolagem automática.',
+                    'Use espaços para organizar os acordes. Exemplo: G  D  Em  C. Depois, você poderá mudar o tom, escolher o capotraste e ativar a rolagem automática.',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.68),
                       height: 1.4,
@@ -178,8 +196,8 @@ class _CreateSongScreenState extends State<CreateSongScreen> {
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _saveSong,
-              icon: const Icon(Icons.save_outlined),
-              label: const Text('Salvar cifra'),
+              icon: Icon(_isEditing ? Icons.save_as_outlined : Icons.save_outlined),
+              label: Text(_isEditing ? 'Salvar alterações' : 'Salvar cifra'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
               ),
