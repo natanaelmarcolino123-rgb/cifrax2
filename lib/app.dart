@@ -126,9 +126,12 @@ class _CifraXAppState extends State<CifraXApp> {
     setState(() => _customSongs = [..._customSongs, song]);
     unawaited(_saveData());
     setState(() => _selectedIndex = 1);
-    ScaffoldMessenger.of(_navigatorKey.currentContext!).showSnackBar(
-      const SnackBar(content: Text('Cifra salva na sua biblioteca.')),
-    );
+    final context = _navigatorKey.currentContext;
+    if (context != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cifra salva na sua biblioteca.')),
+      );
+    }
   }
 
   void _createRepertoire(String name) {
@@ -184,15 +187,17 @@ class _CifraXAppState extends State<CifraXApp> {
 
   @override
   Widget build(BuildContext context) {
-    const background = Color(0xFF101318);
-    const surface = Color(0xFF1A2028);
-    const accent = Color(0xFF55D6E8);
+    const background = Color(0xFF090A12);
+    const surface = Color(0xFF171827);
+    const violet = Color(0xFFA78BFA);
+    const cyan = Color(0xFF55D6E8);
 
     final pages = <Widget>[
       HomeScreen(
         onNavigate: (index) => setState(() => _selectedIndex = index),
         onOpenMetronome: _openMetronome,
         onOpenChordLibrary: _openChordLibrary,
+        onCreateSong: _createSong,
       ),
       SearchScreen(
         songs: _allSongs,
@@ -220,8 +225,9 @@ class _CifraXAppState extends State<CifraXApp> {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: background,
         colorScheme: const ColorScheme.dark(
-          primary: accent,
-          secondary: accent,
+          primary: violet,
+          secondary: cyan,
+          tertiary: Color(0xFFFFC46B),
           surface: surface,
         ),
         appBarTheme: const AppBarTheme(
@@ -229,6 +235,62 @@ class _CifraXAppState extends State<CifraXApp> {
           foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: false,
+          titleTextStyle: TextStyle(
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        cardTheme: CardThemeData(
+          color: surface,
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: const BorderSide(color: Color(0x22A78BFA)),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF151624),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: const BorderSide(color: Color(0x3355D6E8)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: const BorderSide(color: Color(0x3355D6E8)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: const BorderSide(color: cyan, width: 1.5),
+          ),
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: const Color(0xFF11121D),
+          indicatorColor: violet.withValues(alpha: 0.22),
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            final selected = states.contains(WidgetState.selected);
+            return TextStyle(
+              color: selected ? violet : Colors.white60,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 11,
+            );
+          }),
+          iconTheme: WidgetStateProperty.resolveWith((states) {
+            final selected = states.contains(WidgetState.selected);
+            return IconThemeData(
+              color: selected ? violet : Colors.white60,
+              size: 23,
+            );
+          }),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: const Color(0xFF242638),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
         useMaterial3: true,
       ),
@@ -241,20 +303,22 @@ class _CifraXAppState extends State<CifraXApp> {
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
+              selectedIcon: Icon(Icons.home_rounded),
               label: 'Início',
             ),
             NavigationDestination(
-              icon: Icon(Icons.search),
+              icon: Icon(Icons.search_rounded),
+              selectedIcon: Icon(Icons.search_rounded),
               label: 'Buscar',
             ),
             NavigationDestination(
               icon: Icon(Icons.library_music_outlined),
-              selectedIcon: Icon(Icons.library_music),
+              selectedIcon: Icon(Icons.library_music_rounded),
               label: 'Biblioteca',
             ),
             NavigationDestination(
-              icon: Icon(Icons.person_outline),
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
               label: 'Perfil',
             ),
           ],

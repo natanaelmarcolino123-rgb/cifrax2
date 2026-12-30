@@ -3,12 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cifrax/app.dart';
 
 void main() {
-  testWidgets('CifraX abre na tela inicial', (tester) async {
+  testWidgets('CifraX abre na tela inicial com identidade visual nova',
+      (tester) async {
     await tester.pumpWidget(const CifraXApp(enablePersistence: false));
 
     expect(find.text('CifraX'), findsOneWidget);
-    expect(find.text('Toque sua próxima música.'), findsOneWidget);
-    expect(find.text('Biblioteca de acordes'), findsNothing);
+    expect(find.textContaining('A música começa'), findsOneWidget);
+    expect(find.text('SEU SOM, SUA IDENTIDADE'), findsOneWidget);
   });
 
   testWidgets('a busca apresenta as músicas de demonstração', (tester) async {
@@ -50,11 +51,12 @@ void main() {
     await tester.tap(find.text('Canção de Teste'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(Icons.add_circle_outline_rounded));
     await tester.pumpAndSettle();
 
-    final displayedChordSheet =
-        tester.widget<SelectableText>(find.byType(SelectableText)).data ?? '';
+    final selectable =
+        tester.widget<SelectableText>(find.byType(SelectableText));
+    final displayedChordSheet = selectable.textSpan!.toPlainText();
     expect(displayedChordSheet, contains('C(add11)'));
     expect(displayedChordSheet, contains('G#/C'));
     expect(displayedChordSheet, contains('Minha letra de teste'));
