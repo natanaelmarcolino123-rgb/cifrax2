@@ -201,10 +201,12 @@ class _SearchScreenState extends State<SearchScreen> {
             onPressed: () => widget.onFavoriteChanged(song),
           ),
           if (song.isCustom)
-            IconButton(
-              tooltip: 'Opções da cifra',
-              icon: const Icon(Icons.more_vert_rounded),
-              onPressed: () => unawaited(_showSongActions(song)),
+            TextButton.icon(
+              onPressed: () {
+                _showSongActions(song);
+              },
+              icon: const Icon(Icons.more_vert_rounded, size: 18),
+              label: const Text('Opções'),
             ),
         ],
       ),
