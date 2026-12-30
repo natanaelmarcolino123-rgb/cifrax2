@@ -103,9 +103,8 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
 
   TextSpan _lineSpan(String line, Color accent) {
     if (_isChordLine(line)) {
-      // A fonte monoespaçada mantém os espaços como colunas previsíveis,
-      // aproximando cada acorde da posição correspondente na letra.
-      final parts = RegExp(r'\\S+|\\s+').allMatches(line);
+      // Fonte monoespaçada mantém os intervalos da cifra previsíveis.
+      final parts = RegExp(r'\S+|\s+').allMatches(line);
       return TextSpan(
         text: '',
         style: TextStyle(
@@ -128,12 +127,12 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
               )
             else
               TextSpan(text: part.group(0)!),
-          const TextSpan(text: '\\n'),
+          const TextSpan(text: '\n'),
         ],
       );
     }
     return TextSpan(
-      text: line + '\\n',
+      text: line + '\n',
       style: TextStyle(
         color: const Color(0xFFF0EFF8),
         fontSize: _fontSize,
