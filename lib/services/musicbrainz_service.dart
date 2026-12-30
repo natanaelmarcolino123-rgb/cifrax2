@@ -13,9 +13,12 @@ abstract final class MusicBrainzService {
   static DateTime? _lastRequestAt;
   static final Map<String, List<MusicArtist>> _artistCache = {};
   static final Map<String, List<MusicRecording>> _recordingCache = {};
+  static final Map<String, List<MusicRecording>> _artistRecordingCache = {};
+  static final Map<String, List<MusicRecording>> _releaseGroupRecordingCache = {};
+  static final Map<String, List<MusicReleaseGroup>> _releaseGroupCache = {};
 
   static const _userAgent =
-      'CifraX/0.7.0 (https://github.com/natanaelmarcolino123-rgb/cifrax2)';
+      'CifraX/0.8.0 (https://github.com/natanaelmarcolino123-rgb/cifrax2)';
 
   static Future<List<MusicArtist>> searchArtists(String query) async {
     final term = query.trim();
@@ -71,6 +74,120 @@ abstract final class MusicBrainzService {
             .toList(growable: false)
         : <MusicRecording>[];
     _remember(_recordingCache, cacheKey, results);
+    return results;
+  }
+
+  /// Gravações ligadas ao artista. A pesquisa MusicBrainz permite paginação
+  /// com até 100 resultados por pedido.
+  static Future<List<MusicRecording>> recordingsForArtist(
+    String artistId, {
+    int offset = 0,
+    int limit = 100,
+  }) async {
+    final id = artistId.trim();
+    if (id.isEmpty) return <MusicRecording>[];
+    final safeOffset = offset < 0 ? 0 : offset;
+    final safeLimit = limit.clamp(1, 100);
+    final cacheKey = '$id:$safeOffset:$safeLimit';
+    final cached = _artistRecordingCache[cacheKey];
+    if (cached != null) return cached;
+
+    final json = await _getJson(
+      '/ws/2/recording/',
+      <String, String>{
+        'query': 'arid:$id',
+        'fmt': 'json',
+        'limit': safeLimit.toString(),
+        'offset': safeOffset.toString(),
+        'inc': 'artist-credits+releases',
+      },
+    );
+    final rows = json['recordings'];
+    final results = rows is List
+        ? rows
+            .whereType<Map>()
+            .map((row) =>
+                MusicRecording.fromJson(Map<String, dynamic>.from(row)))
+            .where((recording) =>
+                recording.id.isNotEmpty && recording.title.isNotEmpty)
+            .toList(growable: false)
+        : <MusicRecording>[];
+    _remember(_artistRecordingCache, cacheKey, results);
+    return results;
+  }
+
+  /// Álbuns, EPs e singles publicados associados ao artista.
+  static Future<List<MusicReleaseGroup>> releaseGroupsForArtist(
+    String artistId, {
+    int offset = 0,
+    int limit = 100,
+  }) async {
+    final id = artistId.trim();
+    if (id.isEmpty) return <MusicReleaseGroup>[];
+    final safeOffset = offset < 0 ? 0 : offset;
+    final safeLimit = limit.clamp(1, 100);
+    final cacheKey = '$id:$safeOffset:$safeLimit';
+    final cached = _releaseGroupCache[cacheKey];
+    if (cached != null) return cached;
+
+    final json = await _getJson(
+      '/ws/2/release-group/',
+      <String, String>{
+        'query': 'arid:$id',
+        'fmt': 'json',
+        'limit': safeLimit.toString(),
+        'offset': safeOffset.toString(),
+      },
+    );
+    final rows = json['release-groups'];
+    final results = rows is List
+        ? rows
+            .whereType<Map>()
+            .map((row) =>
+                MusicReleaseGroup.fromJson(Map<String, dynamic>.from(row)))
+            .where((release) =>
+                release.id.isNotEmpty && release.title.isNotEmpty)
+            .toList(growable: false)
+        : <MusicReleaseGroup>[];
+    _remember(_releaseGroupCache, cacheKey, results);
+    return results;
+  }
+
+  /// Faixas associadas a um álbum, EP ou single específico.
+  static Future<List<MusicRecording>> recordingsForReleaseGroup(
+    String releaseGroupId, {
+    int offset = 0,
+    int limit = 100,
+  }) async {
+    final id = releaseGroupId.trim();
+    if (id.isEmpty) return <MusicRecording>[];
+    final safeOffset = offset < 0 ? 0 : offset;
+    final safeLimit = limit.clamp(1, 100);
+    final cacheKey = '$id:$safeOffset:$safeLimit';
+    final cached = _releaseGroupRecordingCache[cacheKey];
+    if (cached != null) return cached;
+
+    final json = await _getJson(
+      '/ws/2/recording/',
+      <String, String>{
+        'query': 'rgid:$id',
+        'fmt': 'json',
+        'limit': safeLimit.toString(),
+        'offset': safeOffset.toString(),
+        'inc': 'artist-credits+releases',
+      },
+    );
+    final rows = json['recordings'];
+    final results = rows is List
+        ? rows
+            .whereType<Map>()
+            .map((row) =>
+                MusicRecording.fromJson(Map<String, dynamic>.from(row)))
+            .where((recording) =>
+                recording.id.isNotEmpty && recording.title.isNotEmpty)
+            .toList(growable: false)
+        : <MusicRecording>[];
+    _remember(_releaseGroupRecordingCache, cacheKey, results);
     return results;
   }
 

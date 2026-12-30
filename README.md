@@ -1,4 +1,4 @@
-# CifraX 0.7.0
+# CifraX 0.8.0
 
 Aplicativo Flutter para violão, com identidade visual em grafite, violeta e ciano. O CifraX combina uma biblioteca local, ferramentas de estudo e um catálogo online controlado por publicação e autorização de conteúdo.
 
@@ -6,7 +6,8 @@ Aplicativo Flutter para violão, com identidade visual em grafite, violeta e cia
 
 - Tela inicial editorial e navegação Material 3.
 - Busca local por título e artista, sem diferenciar acentos.
-- Busca no catálogo CifraX e descoberta de músicas/artistas por metadados MusicBrainz, com links para as fontes externas.
+- Busca no catálogo CifraX e descoberta de músicas/artistas por metadados MusicBrainz.
+- Perfil de artista com discografia paginada, lista de gravações, álbuns, EPs, singles e faixas por lançamento.
 - Área dedicada à Harpa Cristã, com pesquisa por número ou título dos hinos publicados no catálogo autorizado.
 - Conta com cadastro por e-mail, entrada e encerramento de sessão via Supabase Auth.
 - Biblioteca offline com cache de músicas online já consultadas.
@@ -37,7 +38,7 @@ O workflow Android configura a permissão de internet e o filtro de deep link. O
 
 ## Catálogo, artistas, Harpa Cristã e direitos autorais
 
-A aba **Artistas** pesquisa metadados musicais no MusicBrainz (nomes, créditos, gravações e álbuns) e abre a ficha da fonte original. A pesquisa não baixa nem exibe letras ou cifras desse serviço. Consulte a [documentação da API MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) e respeite seus limites de requisição e termos, especialmente antes de qualquer uso comercial.
+A aba **Artistas** pesquisa metadados musicais no MusicBrainz. Ao abrir um artista, o app exibe gravações, discografia, álbuns, EPs, singles e faixas por lançamento, com paginação. Ao tocar em uma faixa, o CifraX procura uma cifra publicada e autorizada em seu próprio catálogo; quando não existe, informa que a cifra ainda não está cadastrada. O MusicBrainz fornece metadados, não letras nem cifras. Consulte a [documentação da API MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) e respeite o limite de uma requisição por segundo e os termos do serviço, especialmente antes de qualquer uso comercial.
 
 A aba **Harpa Cristã** é uma coleção separada, pesquisável por número ou título. O registro da coleção já existe no banco; hinos só aparecem quando seus metadados e eventuais letras/cifras forem adicionados com direitos verificados. O app não copia o conteúdo do hinário nem de outros aplicativos. Consulte também o [site oficial da Harpa Cristã](https://www.harpacrista.com.br/).
 

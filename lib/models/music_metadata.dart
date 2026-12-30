@@ -86,3 +86,38 @@ class MusicRecording {
     );
   }
 }
+
+
+class MusicReleaseGroup {
+  const MusicReleaseGroup({
+    required this.id,
+    required this.title,
+    this.primaryType = '',
+    this.firstReleaseDate = '',
+    this.secondaryTypes = const <String>[],
+  });
+
+  final String id;
+  final String title;
+  final String primaryType;
+  final String firstReleaseDate;
+  final List<String> secondaryTypes;
+
+  Uri get sourceUri =>
+      Uri.https('musicbrainz.org', '/release-group/' + id);
+
+  factory MusicReleaseGroup.fromJson(Map<String, dynamic> json) {
+    String value(String key) =>
+        json[key] is String ? json[key] as String : '';
+    final types = json['secondary-types'];
+    return MusicReleaseGroup(
+      id: value('id'),
+      title: value('title'),
+      primaryType: value('primary-type'),
+      firstReleaseDate: value('first-release-date'),
+      secondaryTypes: types is List
+          ? types.whereType<String>().toList(growable: false)
+          : const <String>[],
+    );
+  }
+}

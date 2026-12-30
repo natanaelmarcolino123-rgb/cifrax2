@@ -18,6 +18,38 @@ void main() {
     });
   });
 
+  group('MusicReleaseGroup', () {
+    test('lê álbuns, tipos e data e cria a fonte', () {
+      final album = MusicReleaseGroup.fromJson({
+        'id': 'release-group-id',
+        'title': 'this is what ____ feels like',
+        'primary-type': 'Album',
+        'first-release-date': '2022-11-11',
+        'secondary-types': ['Compilation'],
+      });
+
+      expect(album.title, 'this is what ____ feels like');
+      expect(album.primaryType, 'Album');
+      expect(album.firstReleaseDate, '2022-11-11');
+      expect(album.secondaryTypes, ['Compilation']);
+      expect(
+        album.sourceUri.toString(),
+        'https://musicbrainz.org/release-group/release-group-id',
+      );
+    });
+
+    test('tolera campos opcionais ausentes', () {
+      final album = MusicReleaseGroup.fromJson({
+        'id': 'single-id',
+        'title': 'Single',
+      });
+
+      expect(album.primaryType, isEmpty);
+      expect(album.firstReleaseDate, isEmpty);
+      expect(album.secondaryTypes, isEmpty);
+    });
+  });
+
   group('MusicRecording', () {
     test('combina créditos, álbum e data', () {
       final recording = MusicRecording.fromJson({

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/music_metadata.dart';
+import 'artist_detail_screen.dart';
 import '../models/song.dart';
 import '../services/musicbrainz_service.dart';
 import '../services/online_catalog_service.dart';
@@ -329,11 +330,22 @@ class _SearchScreenState extends State<SearchScreen> {
         backgroundColor: Color(0x223ED6E8),
         child: Icon(Icons.person_rounded, color: Color(0xFF55D6E8)),
       ),
-      title: Text(artist.name,
-          style: const TextStyle(fontWeight: FontWeight.w700)),
+      title: Text(
+        artist.name,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
       subtitle: Text(details),
-      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-      onTap: () => _openSource(artist.sourceUri),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ArtistDetailScreen(
+            artist: artist,
+            catalogSongs: widget.songs,
+            onOnlineResults: widget.onOnlineResults,
+          ),
+        ),
+      ),
     );
   }
 
@@ -607,12 +619,25 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                 if (_query.isEmpty && _category == 1)
-                  const Padding(
-                    padding: EdgeInsets.all(28),
-                    child: Text(
-                      'Pesquise o nome de um cantor, cantora ou banda para encontrar seu perfil no catálogo musical.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Pesquise um cantor, cantora ou banda para abrir sua discografia. Experimente:',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 10),
+                        ActionChip(
+                          avatar: const Icon(Icons.person_search_rounded, size: 18),
+                          label: const Text('JVKE'),
+                          onPressed: () {
+                            _controller.text = 'JVKE';
+                            _queryChanged('JVKE');
+                          },
+                        ),
+                      ],
                     ),
                   ),
                 if (_query.isEmpty && _category == 2)
