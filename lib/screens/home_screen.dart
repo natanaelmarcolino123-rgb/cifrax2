@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.onNavigate});
+
+  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -13,8 +15,8 @@ class HomeScreen extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            tooltip: 'Pesquisar',
-            onPressed: () {},
+            tooltip: 'Pesquisar músicas',
+            onPressed: () => onNavigate(1),
             icon: const Icon(Icons.search),
           ),
           const SizedBox(width: 8),
@@ -31,55 +33,47 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Cifras, acordes e repertórios em um só lugar.',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.68)),
+              style: TextStyle(color: Colors.white.withOpacity(0.68)),
             ),
             const SizedBox(height: 28),
             _QuickAction(
               icon: Icons.search_rounded,
               title: 'Buscar músicas',
               subtitle: 'Encontre cifras por música ou artista',
-              onTap: () {},
+              onTap: () => onNavigate(1),
             ),
             const SizedBox(height: 12),
             _QuickAction(
               icon: Icons.library_music_outlined,
-              title: 'Meus repertórios',
-              subtitle: 'Organize as músicas que está aprendendo',
-              onTap: () {},
-            ),
-            const SizedBox(height: 12),
-            _QuickAction(
-              icon: Icons.favorite_border_rounded,
-              title: 'Favoritas',
-              subtitle: 'Acesse suas cifras salvas',
-              onTap: () {},
+              title: 'Minha biblioteca',
+              subtitle: 'Acesse suas músicas favoritas',
+              onTap: () => onNavigate(2),
             ),
             const SizedBox(height: 28),
             const Text(
-              'Ferramentas',
+              'Comece por aqui',
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: const [
-                _ToolChip(icon: Icons.tune, label: 'Afinador'),
-                _ToolChip(icon: Icons.timer_outlined, label: 'Metrônomo'),
-                _ToolChip(icon: Icons.music_note, label: 'Acordes'),
-              ],
+            const Card(
+              color: Color(0xFF1A2028),
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(Icons.tips_and_updates_outlined, color: Color(0xFF55D6E8), size: 28),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        'Abra uma cifra para ajustar o tom, escolher o capotraste e ativar a rolagem automática.',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: 0,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Início'),
-          NavigationDestination(icon: Icon(Icons.search), label: 'Buscar'),
-          NavigationDestination(icon: Icon(Icons.library_music_outlined), label: 'Repertórios'),
-          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Perfil'),
-        ],
       ),
     );
   }
@@ -104,28 +98,16 @@ class _QuickAction extends StatelessWidget {
       color: const Color(0xFF1A2028),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 28),
+        leading: Icon(
+          icon,
+          color: Theme.of(context).colorScheme.primary,
+          size: 28,
+        ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
       ),
-    );
-  }
-}
-
-class _ToolChip extends StatelessWidget {
-  const _ToolChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionChip(
-      avatar: Icon(icon, size: 18),
-      label: Text(label),
-      onPressed: () {},
     );
   }
 }
