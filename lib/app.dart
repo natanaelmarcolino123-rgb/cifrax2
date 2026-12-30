@@ -344,7 +344,14 @@ class _CifraXAppState extends State<CifraXApp> {
         onAddSongToRepertoire: _addSongToRepertoire,
         onRemoveSongFromRepertoire: _removeSongFromRepertoire,
       ),
-      AccountScreen(onSyncRequested: _syncCloudLibrary),
+      AccountScreen(
+        onSyncRequested: _syncCloudLibrary,
+        onRecoveryRequested: () {
+          if (_selectedIndex != 3) {
+            setState(() => _selectedIndex = 3);
+          }
+        },
+      ),
     ];
 
     return MaterialApp(

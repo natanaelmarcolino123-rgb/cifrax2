@@ -1,4 +1,4 @@
-# CifraX 0.6.0
+# CifraX 0.6.1
 
 Aplicativo Flutter para violão, com identidade visual em grafite, violeta e ciano. O CifraX combina uma biblioteca local, ferramentas de estudo e um catálogo online controlado por publicação e autorização de conteúdo.
 
@@ -21,6 +21,18 @@ Aplicativo Flutter para violão, com identidade visual em grafite, violeta e cia
 - Metrônomo de 40 a 240 BPM, compassos de 2/4 a 7/4, presets e toque para marcar BPM.
 - Persistência local tolerante a dados inválidos e salvamento enfileirado.
 - Testes automatizados e GitHub Actions para análise, testes e APK Android.
+
+## Login, confirmação e recuperação de senha
+
+O app usa o Supabase Auth. No Android, os links de confirmação de e-mail e de recuperação de senha retornam ao CifraX pelo endereço `cifrax://login-callback/`.
+
+**Configuração obrigatória no Supabase:** abra **Authentication > URL Configuration > Redirect URLs** e adicione exatamente:
+
+```text
+cifrax://login-callback/
+```
+
+O workflow Android configura a permissão de internet e o filtro de deep link. O app envia esse endereço nos pedidos de cadastro, reenvio de confirmação e recuperação de senha. Links antigos enviados antes dessa configuração podem continuar apontando para o endereço anterior; nesse caso, solicite um novo e-mail pelo app.
 
 ## Catálogo e direitos autorais
 

@@ -25,9 +25,45 @@ jobs:
           cache: true
       - name: Gerar plataforma Android
         run: flutter create --platforms=android --project-name cifrax --org com.cifrax .
-      - name: Garantir permissao de internet em producao
+      - name: Configurar internet e deep link de autenticacao no Android
         run: |
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest_path.read_text()
+
+          permission = '    <uses-permission android:name="android.permission.INTERNET" />'
+          if "android.permission.INTERNET" not in content:
+              content = content.replace(
+                  "    <application",
+                  permission + "\\n\\n    <application",
+                  1,
+              )
+
+          activity_pattern = re.compile(
+              r'<activity\\b(?=[^>]*android:name="\\.MainActivity")[\\s\\S]*?</activity>'
+          )
+          match = activity_pattern.search(content)
+          if match is None:
+              raise SystemExit("MainActivity nao encontrada no AndroidManifest.xml")
+
+          activity = match.group(0)
+          if 'android:scheme="cifrax"' not in activity:
+              deep_link_filter = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="cifrax" android:host="login-callback" />
+                      </intent-filter>
+              """
+              activity = activity.replace("</activity>", deep_link_filter + "\\n    </activity>", 1)
+              content = content[:match.start()] + activity + content[match.end():]
+
+          manifest_path.write_text(content)
+          PY
       - name: Instalar dependencias
         run: flutter pub get
       - name: Analisar codigo

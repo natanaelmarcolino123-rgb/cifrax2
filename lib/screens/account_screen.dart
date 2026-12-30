@@ -1,15 +1,22 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/auth_error_messages.dart';
+import '../services/online_catalog_service.dart';
 import '../services/supabase_service.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({
     super.key,
     required this.onSyncRequested,
+    this.onRecoveryRequested,
   });
 
   final Future<void> Function() onSyncRequested;
+  final VoidCallback? onRecoveryRequested;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -17,96 +24,243 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _recoveryFormKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+
+  StreamSubscription<AuthState>? _authSubscription;
   bool _creatingAccount = false;
   bool _loading = false;
   bool _hidePassword = true;
+  bool _hideNewPassword = true;
+  bool _awaitingEmailConfirmation = false;
+  bool _passwordRecoveryMode = false;
+
+  String? get _emailRedirectTo =>
+      kIsWeb ? null : SupabaseService.authRedirectUri;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = SupabaseService.authChanges?.listen(
+      _handleAuthState,
+      onError: (_) {
+        if (mounted) {
+          _showMessage('A conexão de autenticação foi interrompida. Tente novamente.');
+        }
+      },
+    );
+  }
 
   @override
   void dispose() {
+    unawaited(_authSubscription?.cancel());
     _emailController.dispose();
     _passwordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
+  void _handleAuthState(AuthState state) {
+    if (!mounted) return;
+
+    if (state.event == AuthChangeEvent.passwordRecovery) {
+      setState(() => _passwordRecoveryMode = true);
+      widget.onRecoveryRequested?.call();
+    }
+  }
+
   Future<void> _submit(SupabaseClient client) async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || _loading) return;
+
     setState(() => _loading = true);
+    final email = _emailController.text.trim();
 
     try {
       if (_creatingAccount) {
         final response = await client.auth.signUp(
-          email: _emailController.text.trim(),
+          email: email,
           password: _passwordController.text,
+          emailRedirectTo: _emailRedirectTo,
         );
+
         if (!mounted) return;
-        final message = response.session == null
-            ? 'Conta criada. Confira seu e-mail para confirmar o cadastro.'
-            : 'Conta criada e conectada com sucesso.';
-        _showMessage(message);
+        _passwordController.clear();
+
+        if (response.session == null) {
+          setState(() {
+            _creatingAccount = false;
+            _awaitingEmailConfirmation = true;
+          });
+          _showMessage(
+            'Cadastro iniciado. Confirme o e-mail pelo link enviado. '
+            'Depois, volte ao CifraX para entrar.',
+          );
+        } else {
+          setState(() => _awaitingEmailConfirmation = false);
+          _showMessage('Conta criada e conectada com sucesso.');
+        }
       } else {
         await client.auth.signInWithPassword(
-          email: _emailController.text.trim(),
+          email: email,
           password: _passwordController.text,
         );
-        if (mounted) _showMessage('Acesso realizado com sucesso.');
+
+        if (!mounted) return;
+        setState(() => _awaitingEmailConfirmation = false);
+        _passwordController.clear();
+        _showMessage('Acesso realizado com sucesso.');
       }
     } on AuthException catch (error) {
-      if (mounted) _showMessage(_friendlyAuthError(error.message));
+      if (!mounted) return;
+      if (AuthErrorMessages.isEmailNotConfirmed(error.message)) {
+        setState(() => _awaitingEmailConfirmation = true);
+      }
+      _showMessage(AuthErrorMessages.from(error.message));
     } catch (_) {
       if (mounted) {
-        _showMessage('Não foi possível concluir. Verifique a conexão e tente novamente.');
+        _showMessage(
+          'Não foi possível conectar ao serviço de conta. '
+          'Verifique a internet e tente novamente.',
+        );
       }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  String _friendlyAuthError(String message) {
-    final lower = message.toLowerCase();
-    if (lower.contains('invalid login credentials')) {
-      return 'E-mail ou senha incorretos.';
+  Future<void> _resendConfirmation(SupabaseClient client) async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty || _loading) {
+      _showMessage('Informe seu e-mail primeiro.');
+      return;
     }
-    if (lower.contains('already registered') || lower.contains('already exists')) {
-      return 'Este e-mail já possui uma conta. Entre nela.';
+
+    setState(() => _loading = true);
+    try {
+      await client.auth.resend(
+        type: OtpType.signup,
+        email: email,
+        emailRedirectTo: _emailRedirectTo,
+      );
+      if (mounted) {
+        _showMessage(
+          'Solicitação enviada. Confira a caixa de entrada e o spam. '
+          'Use o link mais recente recebido.',
+        );
+      }
+    } on AuthException catch (error) {
+      if (mounted) _showMessage(AuthErrorMessages.from(error.message));
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Não foi possível reenviar o e-mail. Confira a conexão.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-    if (lower.contains('password')) {
-      return 'A senha não atende aos requisitos do serviço.';
-    }
-    if (lower.contains('email')) {
-      return 'Confira o endereço de e-mail informado.';
-    }
-    return message;
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+  Future<void> _sendPasswordReset(SupabaseClient client) async {
+    final email = _emailController.text.trim();
+    if (!_isValidEmail(email)) {
+      _showMessage('Informe um e-mail válido antes de pedir a recuperação.');
+      return;
+    }
+    if (_loading) return;
+
+    setState(() => _loading = true);
+    try {
+      await client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: _emailRedirectTo,
+      );
+      if (mounted) {
+        _showMessage(
+          'Se o endereço estiver cadastrado, enviaremos um link para '
+          'redefinir a senha. Abra-o neste aparelho.',
+        );
+      }
+    } on AuthException catch (error) {
+      if (mounted) _showMessage(AuthErrorMessages.from(error.message));
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Não foi possível enviar a recuperação. Confira a conexão.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _saveRecoveredPassword(SupabaseClient client) async {
+    if (!_recoveryFormKey.currentState!.validate() || _loading) return;
+
+    setState(() => _loading = true);
+    try {
+      await client.auth.updateUser(
+        UserAttributes(password: _newPasswordController.text),
+      );
+      if (!mounted) return;
+
+      _newPasswordController.clear();
+      _confirmPasswordController.clear();
+      setState(() => _passwordRecoveryMode = false);
+      _showMessage('Senha atualizada. Sua conta está pronta para uso.');
+    } on AuthException catch (error) {
+      if (mounted) _showMessage(AuthErrorMessages.from(error.message));
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Não foi possível atualizar a senha. Tente novamente.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _signOut(SupabaseClient client) async {
+    if (_loading) return;
+    setState(() => _loading = true);
     try {
       await client.auth.signOut();
       if (mounted) _showMessage('Sessão encerrada neste aparelho.');
     } on AuthException catch (error) {
-      if (mounted) _showMessage(error.message);
+      if (mounted) _showMessage(AuthErrorMessages.from(error.message));
+    } catch (_) {
+      if (mounted) _showMessage('Não foi possível encerrar a sessão. Tente novamente.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _sync() async {
+    if (_loading) return;
     setState(() => _loading = true);
     try {
       await widget.onSyncRequested();
       if (mounted) _showMessage('Biblioteca sincronizada com a nuvem.');
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
-        _showMessage(error.toString().replaceFirst('Exception: ', ''));
+        _showMessage(
+          'A sincronização falhou. Confira a conexão e tente novamente. '
+          'Sua biblioteca local foi preservada.',
+        );
       }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  bool _isValidEmail(String email) {
+    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email);
   }
 
   @override
@@ -114,21 +268,25 @@ class _AccountScreenState extends State<AccountScreen> {
     final client = SupabaseService.client;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Minha conta')),
+      appBar: AppBar(
+        title: Text(_passwordRecoveryMode ? 'Redefinir senha' : 'Minha conta'),
+      ),
       body: client == null
           ? _buildOfflineSetup()
-          : StreamBuilder<AuthState>(
-              stream: client.auth.onAuthStateChange,
-              builder: (context, snapshot) {
-                final user = snapshot.hasData
-                    ? snapshot.data!.session?.user
-                    : client.auth.currentUser;
-                if (user != null) {
-                  return _buildSignedIn(client, user);
-                }
-                return _buildSignIn(client);
-              },
-            ),
+          : _passwordRecoveryMode
+              ? _buildPasswordRecovery(client)
+              : StreamBuilder<AuthState>(
+                  stream: client.auth.onAuthStateChange,
+                  builder: (context, snapshot) {
+                    final user = snapshot.hasData
+                        ? snapshot.data!.session?.user
+                        : client.auth.currentUser;
+                    if (user != null) {
+                      return _buildSignedIn(client, user);
+                    }
+                    return _buildSignIn(client);
+                  },
+                ),
     );
   }
 
@@ -145,14 +303,16 @@ class _AccountScreenState extends State<AccountScreen> {
           style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 10),
-        const Text(
-          'A biblioteca local continua funcionando. Para usar contas, catálogo e sincronização, abra a versão do CifraX compilada com a conexão online habilitada.',
+        Text(
+          SupabaseService.startupIssue ??
+              'A biblioteca local continua funcionando. Para usar contas, '
+                  'catálogo e sincronização, abra a versão online do CifraX.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, height: 1.5),
+          style: const TextStyle(color: Colors.white70, height: 1.5),
         ),
         const SizedBox(height: 22),
         _featureRow(Icons.library_music_outlined, 'Cifras e favoritos neste aparelho'),
-        _featureRow(Icons.cloud_sync_outlined, 'Sincronização disponível na versão online'),
+        _featureRow(Icons.cloud_sync_outlined, 'Sincronização quando a conexão online estiver ativa'),
       ],
     );
   }
@@ -189,14 +349,23 @@ class _AccountScreenState extends State<AccountScreen> {
         const SizedBox(height: 22),
         SegmentedButton<bool>(
           segments: const [
-            ButtonSegment(value: false, label: Text('Entrar'), icon: Icon(Icons.login)),
-            ButtonSegment(value: true, label: Text('Criar conta'), icon: Icon(Icons.person_add_alt_1)),
+            ButtonSegment(
+              value: false,
+              label: Text('Entrar'),
+              icon: Icon(Icons.login),
+            ),
+            ButtonSegment(
+              value: true,
+              label: Text('Criar conta'),
+              icon: Icon(Icons.person_add_alt_1),
+            ),
           ],
           selected: {_creatingAccount},
           onSelectionChanged: _loading
               ? null
               : (selection) => setState(() {
                     _creatingAccount = selection.first;
+                    _awaitingEmailConfirmation = false;
                   }),
         ),
         const SizedBox(height: 20),
@@ -208,6 +377,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
+                enableSuggestions: false,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'E-mail',
@@ -215,7 +385,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
                 validator: (value) {
                   final email = value?.trim() ?? '';
-                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+                  if (!_isValidEmail(email)) {
                     return 'Informe um e-mail válido.';
                   }
                   return null;
@@ -225,21 +395,31 @@ class _AccountScreenState extends State<AccountScreen> {
               TextFormField(
                 controller: _passwordController,
                 obscureText: _hidePassword,
+                enableSuggestions: false,
+                autocorrect: false,
                 textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _loading ? null : _submit(client),
+                onFieldSubmitted: (_) {
+                  if (!_loading) _submit(client);
+                },
                 decoration: InputDecoration(
                   labelText: 'Senha',
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
                   suffixIcon: IconButton(
                     tooltip: _hidePassword ? 'Mostrar senha' : 'Ocultar senha',
                     onPressed: () => setState(() => _hidePassword = !_hidePassword),
-                    icon: Icon(_hidePassword
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined),
+                    icon: Icon(
+                      _hidePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
                   ),
                 ),
                 validator: (value) {
-                  if ((value ?? '').length < 8) {
+                  final password = value ?? '';
+                  if (!_creatingAccount && password.isEmpty) {
+                    return 'Informe sua senha.';
+                  }
+                  if (_creatingAccount && password.length < 8) {
                     return 'Use pelo menos 8 caracteres.';
                   }
                   return null;
@@ -248,7 +428,16 @@ class _AccountScreenState extends State<AccountScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        if (!_creatingAccount) ...[
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _loading ? null : () => _sendPasswordReset(client),
+              child: const Text('Esqueci minha senha'),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
         FilledButton(
           onPressed: _loading ? null : () => _submit(client),
           style: FilledButton.styleFrom(
@@ -262,11 +451,116 @@ class _AccountScreenState extends State<AccountScreen> {
                 )
               : Text(_creatingAccount ? 'Criar minha conta' : 'Entrar no CifraX'),
         ),
+        if (_awaitingEmailConfirmation && !_creatingAccount) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _loading ? null : () => _resendConfirmation(client),
+            icon: const Icon(Icons.mark_email_unread_outlined),
+            label: const Text('Reenviar confirmação de e-mail'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         const Text(
-          'Sua senha é enviada diretamente ao Supabase Auth. O CifraX não a armazena na biblioteca local.',
+          'Sua senha é enviada diretamente ao Supabase Auth. O CifraX não a armazena.',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.4),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPasswordRecovery(SupabaseClient client) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 32),
+      children: [
+        const Icon(
+          Icons.lock_reset_rounded,
+          size: 52,
+          color: Color(0xFF55D6E8),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Crie uma nova senha',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'O link de recuperação foi aberto. Escolha uma nova senha para sua conta.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white70, height: 1.5),
+        ),
+        const SizedBox(height: 24),
+        Form(
+          key: _recoveryFormKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _newPasswordController,
+                obscureText: _hideNewPassword,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: 'Nova senha',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: _hideNewPassword ? 'Mostrar senha' : 'Ocultar senha',
+                    onPressed: () => setState(
+                      () => _hideNewPassword = !_hideNewPassword,
+                    ),
+                    icon: Icon(
+                      _hideNewPassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                validator: (value) {
+                  if ((value ?? '').length < 8) {
+                    return 'Use pelo menos 8 caracteres.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _confirmPasswordController,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: const InputDecoration(
+                  labelText: 'Confirme a nova senha',
+                  prefixIcon: Icon(Icons.lock_reset_rounded),
+                ),
+                validator: (value) {
+                  if (value != _newPasswordController.text) {
+                    return 'As senhas não coincidem.';
+                  }
+                  return null;
+                },
+                onFieldSubmitted: (_) {
+                  if (!_loading) _saveRecoveredPassword(client);
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: _loading ? null : () => _saveRecoveredPassword(client),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(54),
+          ),
+          child: _loading
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Salvar nova senha'),
         ),
       ],
     );
@@ -294,21 +588,41 @@ class _AccountScreenState extends State<AccountScreen> {
               const CircleAvatar(
                 radius: 27,
                 backgroundColor: Color(0x3355D6E8),
-                child: Icon(Icons.person_rounded, color: Color(0xFF55D6E8), size: 30),
+                child: Icon(
+                  Icons.person_rounded,
+                  color: Color(0xFF55D6E8),
+                  size: 30,
+                ),
               ),
               const SizedBox(height: 15),
               Text(
-                'Olá, $displayName',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                'Olá, ' + displayName,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
               const SizedBox(height: 5),
-              Text(user.email ?? 'Conta conectada', style: const TextStyle(color: Colors.white70)),
+              Text(
+                user.email ?? 'Conta conectada',
+                style: const TextStyle(color: Colors.white70),
+              ),
               const SizedBox(height: 12),
               const Row(
                 children: [
-                  Icon(Icons.verified_rounded, color: Color(0xFF6DD9A7), size: 17),
+                  Icon(
+                    Icons.verified_rounded,
+                    color: Color(0xFF6DD9A7),
+                    size: 17,
+                  ),
                   SizedBox(width: 7),
-                  Text('Conta conectada', style: TextStyle(color: Color(0xFF6DD9A7), fontWeight: FontWeight.w700)),
+                  Text(
+                    'Conta conectada',
+                    style: TextStyle(
+                      color: Color(0xFF6DD9A7),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -323,18 +637,22 @@ class _AccountScreenState extends State<AccountScreen> {
           onPressed: _loading ? null : _sync,
           icon: const Icon(Icons.sync_rounded),
           label: Text(_loading ? 'Sincronizando...' : 'Sincronizar biblioteca'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(54),
+          ),
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: _loading ? null : () => _signOut(client),
           icon: const Icon(Icons.logout_rounded),
           label: const Text('Sair da conta'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+          ),
         ),
         const SizedBox(height: 16),
         const Text(
-          'A sincronização adiciona ao perfil os dados deste aparelho e mescla os registros encontrados na nuvem. A biblioteca local não é apagada ao sair da conta.',
+          'A sincronização mescla os dados encontrados na nuvem. A biblioteca local não é apagada ao sair da conta.',
           style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.45),
         ),
       ],
@@ -348,7 +666,12 @@ class _AccountScreenState extends State<AccountScreen> {
         children: [
           Icon(icon, color: const Color(0xFFA78BFA), size: 20),
           const SizedBox(width: 10),
-          Expanded(child: Text(label, style: const TextStyle(color: Colors.white70))),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(color: Colors.white70),
+            ),
+          ),
         ],
       ),
     );

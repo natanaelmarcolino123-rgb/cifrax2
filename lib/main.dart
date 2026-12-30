@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'services/supabase_service.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabasePublishableKey =
@@ -10,13 +11,26 @@ const _supabasePublishableKey =
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // O app continua utilizável offline quando as configurações não estão
-  // disponíveis. A conexão online é inicializada quando configurada.
-  if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
-    await Supabase.initialize(
-      url: _supabaseUrl,
-      publishableKey: _supabasePublishableKey,
+  if (_supabaseUrl.trim().isEmpty || _supabasePublishableKey.trim().isEmpty) {
+    SupabaseService.reportStartupIssue(
+      'Esta compilação não recebeu a URL e a chave pública do Supabase. '
+      'O CifraX continuará funcionando no modo offline.',
     );
+  } else {
+    try {
+      await Supabase.initialize(
+        url: _supabaseUrl.trim(),
+        publishableKey: _supabasePublishableKey.trim(),
+      );
+      SupabaseService.clearStartupIssue();
+    } catch (_) {
+      // Uma falha de configuração online não deve impedir a abertura do app.
+      SupabaseService.reportStartupIssue(
+        'Não foi possível iniciar a conexão online. '
+        'Confira a configuração desta versão e tente novamente.',
+      );
+      debugPrint('CifraX: falha ao inicializar o Supabase.');
+    }
   }
 
   runApp(const CifraXApp());
