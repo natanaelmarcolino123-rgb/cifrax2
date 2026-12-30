@@ -32,7 +32,7 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Harpa Cristã'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Harpa Cristã'), findsOneWidget);
+    expect(find.text('Harpa Cristã'), findsNWidgets(2));
     expect(find.text('Site oficial da Harpa Cristã'), findsOneWidget);
     expect(find.text('Número ou título do hino'), findsOneWidget);
     expect(

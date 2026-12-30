@@ -109,14 +109,6 @@ class _SearchScreenState extends State<SearchScreen> {
       return;
     }
 
-    if (_category == 0 && !OnlineCatalogService.isAvailable) {
-      setState(() {
-        _onlineLoading = false;
-        _onlineError = 'Catálogo CifraX indisponível nesta compilação.';
-      });
-      return;
-    }
-
     setState(() => _onlineLoading = true);
     _debounce = Timer(const Duration(milliseconds: 650), _searchOnline);
   }
