@@ -109,7 +109,7 @@ void main() {
     await tester.tap(find.byKey(const Key('save-custom-song')));
     await tester.pumpAndSettle();
 
-    final optionsButton = find.byTooltip('Opções da cifra');
+    final optionsButton = find.widgetWithIcon(IconButton, Icons.more_vert_rounded);
     expect(optionsButton, findsOneWidget);
     await tester.ensureVisible(optionsButton);
     await tester.tap(optionsButton);
