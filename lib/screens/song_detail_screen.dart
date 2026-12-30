@@ -158,7 +158,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
           IconButton(
             tooltip: 'Copiar cifra',
             onPressed: _copyChordSheet,
-            icon: const Icon(Icons.copy_outlined),
+            icon: const Icon(Icons.content_copy),
           ),
           IconButton(
             tooltip: _isFavorite
