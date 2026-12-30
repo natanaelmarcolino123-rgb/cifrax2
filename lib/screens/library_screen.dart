@@ -94,7 +94,7 @@ class LibraryScreen extends StatelessWidget {
                     return ListTile(
                       leading: const CircleAvatar(child: Icon(Icons.queue_music)),
                       title: Text(repertoire.name),
-                      subtitle: Text(repertoire.songIds.length.toString() + (repertoire.songIds.length == 1 ? ' música' : ' músicas')),
+                      subtitle: Text('${repertoire.songIds.length}${repertoire.songIds.length == 1 ? ' música' : ' músicas'}'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.push(
                         context,
