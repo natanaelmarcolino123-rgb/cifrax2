@@ -22,7 +22,8 @@ void main() {
     expect(find.text('Criar cifra'), findsOneWidget);
   });
 
-  testWidgets('é possível criar e pesquisar uma cifra própria', (tester) async {
+  testWidgets('é possível criar, pesquisar e transpor uma cifra própria',
+      (tester) async {
     await tester.pumpWidget(const CifraXApp(enablePersistence: false));
     await tester.tap(find.text('Buscar').last);
     await tester.pumpAndSettle();
@@ -30,17 +31,33 @@ void main() {
     await tester.tap(find.text('Criar cifra'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(const Key('song-title')), 'Canção de Teste');
-    await tester.enterText(find.byKey(const Key('song-artist')), 'Meu repertório');
+    await tester.enterText(
+      find.byKey(const Key('song-title')),
+      'Canção de Teste',
+    );
+    await tester.enterText(
+      find.byKey(const Key('song-artist')),
+      'Meu repertório',
+    );
     await tester.enterText(
       find.byKey(const Key('song-content')),
-      'G  D  Em  C\nMinha letra de teste',
+      'B(add11)  G/B\nMinha letra de teste',
     );
     await tester.tap(find.byKey(const Key('save-custom-song')));
     await tester.pumpAndSettle();
 
     expect(find.text('Canção de Teste'), findsOneWidget);
-    expect(find.textContaining('Minha cifra'), findsNothing);
+    await tester.tap(find.text('Canção de Teste'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+
+    final displayedChordSheet =
+        tester.widget<SelectableText>(find.byType(SelectableText)).data ?? '';
+    expect(displayedChordSheet, contains('C(add11)'));
+    expect(displayedChordSheet, contains('G#/C'));
+    expect(displayedChordSheet, contains('Minha letra de teste'));
   });
 
   testWidgets('o botão de favorito atualiza na tela da cifra', (tester) async {
