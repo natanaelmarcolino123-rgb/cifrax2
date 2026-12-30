@@ -6,6 +6,8 @@ class Song {
     required this.key,
     required this.content,
     this.isCustom = false,
+    this.isOnline = false,
+    this.hasChordSheet = true,
   });
 
   final String id;
@@ -14,6 +16,8 @@ class Song {
   final String key;
   final String content;
   final bool isCustom;
+  final bool isOnline;
+  final bool hasChordSheet;
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -22,6 +26,8 @@ class Song {
         'key': key,
         'content': content,
         'isCustom': isCustom,
+        'isOnline': isOnline,
+        'hasChordSheet': hasChordSheet,
       };
 
   factory Song.fromJson(Map<String, dynamic> json) {
@@ -37,6 +43,9 @@ class Song {
       key: stringValue('key', 'C'),
       content: stringValue('content', ''),
       isCustom: json['isCustom'] is bool ? json['isCustom'] as bool : true,
+      isOnline: json['isOnline'] is bool ? json['isOnline'] as bool : false,
+      hasChordSheet:
+          json['hasChordSheet'] is bool ? json['hasChordSheet'] as bool : true,
     );
   }
 }

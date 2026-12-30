@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+
 import '../models/song.dart';
+import '../services/online_catalog_service.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({
@@ -11,6 +13,7 @@ class SearchScreen extends StatefulWidget {
     required this.onCreateSong,
     required this.onEditSong,
     required this.onDeleteSong,
+    required this.onOnlineResults,
   });
 
   final List<Song> songs;
@@ -19,6 +22,7 @@ class SearchScreen extends StatefulWidget {
   final VoidCallback onCreateSong;
   final ValueChanged<Song> onEditSong;
   final ValueChanged<Song> onDeleteSong;
+  final ValueChanged<List<Song>> onOnlineResults;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -27,9 +31,15 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final _controller = TextEditingController();
   String _query = '';
+  Timer? _debounce;
+  List<Song> _onlineResults = <Song>[];
+  bool _onlineLoading = false;
+  bool _onlineSearched = false;
+  String? _onlineError;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -45,12 +55,60 @@ class _SearchScreenState extends State<SearchScreen> {
         .replaceAll('ç', 'c');
   }
 
+  void _queryChanged(String value) {
+    setState(() {
+      _query = value;
+      _onlineError = null;
+      _onlineSearched = false;
+      _onlineResults = <Song>[];
+    });
+    _debounce?.cancel();
+
+    if (value.trim().length < 2) {
+      setState(() => _onlineLoading = false);
+      return;
+    }
+
+    if (!OnlineCatalogService.isAvailable) {
+      setState(() {
+        _onlineLoading = false;
+        _onlineError = 'Catálogo online indisponível nesta compilação.';
+      });
+      return;
+    }
+
+    setState(() => _onlineLoading = true);
+    _debounce = Timer(const Duration(milliseconds: 450), _searchOnline);
+  }
+
+  Future<void> _searchOnline() async {
+    final query = _query.trim();
+    try {
+      final results = await OnlineCatalogService.searchSongs(query);
+      if (!mounted || query != _query.trim()) return;
+      setState(() {
+        _onlineResults = results;
+        _onlineLoading = false;
+        _onlineSearched = true;
+        _onlineError = null;
+      });
+      widget.onOnlineResults(results);
+    } catch (_) {
+      if (!mounted || query != _query.trim()) return;
+      setState(() {
+        _onlineLoading = false;
+        _onlineSearched = true;
+        _onlineError = 'Não foi possível buscar online. Confira a conexão.';
+      });
+    }
+  }
+
   Future<void> _confirmDelete(Song song) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Excluir cifra?'),
-        content: Text('“' + song.title + '” será removida deste aparelho.'),
+        content: Text('“${song.title}” será removida deste aparelho.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -66,11 +124,92 @@ class _SearchScreenState extends State<SearchScreen> {
     if (confirmed == true) widget.onDeleteSong(song);
   }
 
+  Widget _songTile(Song song) {
+    final isFavorite = widget.isFavorite(song.id);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
+      leading: CircleAvatar(
+        backgroundColor: const Color(0x22A78BFA),
+        child: Icon(
+          song.isCustom
+              ? Icons.edit_note_rounded
+              : song.isOnline
+                  ? Icons.cloud_done_rounded
+                  : Icons.music_note_rounded,
+          color: const Color(0xFFA78BFA),
+        ),
+      ),
+      title: Text(
+        song.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text(
+        '${song.artist} • Tom ${song.key}'
+        '${song.isCustom ? ' • Minha cifra' : ''}'
+        '${song.isOnline ? ' • Online' : ''}'
+        '${song.isOnline && !song.hasChordSheet ? ' • Sem cifra' : ''}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos',
+            icon: Icon(
+              isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              color: isFavorite ? const Color(0xFFFF7B9C) : null,
+            ),
+            onPressed: () => widget.onFavoriteChanged(song),
+          ),
+          if (song.isCustom)
+            PopupMenuButton<String>(
+              tooltip: 'Opções da cifra',
+              onSelected: (value) {
+                if (value == 'edit') {
+                  widget.onEditSong(song);
+                } else if (value == 'delete') {
+                  unawaited(_confirmDelete(song));
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: ListTile(
+                    leading: Icon(Icons.edit_outlined),
+                    title: Text('Editar'),
+                    dense: true,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: ListTile(
+                    leading: Icon(Icons.delete_outline),
+                    title: Text('Excluir'),
+                    dense: true,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+      onTap: () => Navigator.pushNamed(context, '/song', arguments: song),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = _normalize(_query.trim());
-    final results = widget.songs
-        .where((song) => _normalize(song.title + ' ' + song.artist).contains(query))
+    final localResults = widget.songs
+        .where((song) =>
+            query.isEmpty ||
+            _normalize('${song.title} ${song.artist}').contains(query))
+        .toList();
+    final localIds = localResults.map((song) => song.id).toSet();
+    final remoteOnly = _onlineResults
+        .where((song) => !localIds.contains(song.id))
         .toList();
 
     return Scaffold(
@@ -83,13 +222,13 @@ class _SearchScreenState extends State<SearchScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
             child: TextField(
               controller: _controller,
-              onChanged: (value) => setState(() => _query = value),
+              onChanged: _queryChanged,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: 'Digite música ou artista',
+                hintText: 'Música ou artista',
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _query.isEmpty
                     ? null
@@ -98,126 +237,98 @@ class _SearchScreenState extends State<SearchScreen> {
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () {
                           _controller.clear();
-                          setState(() => _query = '');
+                          _queryChanged('');
                         },
                       ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
               ),
             ),
           ),
+          if (_onlineLoading) const LinearProgressIndicator(minHeight: 2),
           Expanded(
-            child: results.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.library_music_outlined, size: 48),
-                          const SizedBox(height: 12),
-                          Text(
-                            query.isEmpty
-                                ? 'Nenhuma cifra disponível.'
-                                : 'Nenhuma música encontrada.',
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Toque em “Criar cifra” para adicionar sua própria música.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.65),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.only(bottom: 100, top: 2),
-                    itemCount: results.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(height: 1, indent: 72, endIndent: 16),
-                    itemBuilder: (context, index) {
-                      final song = results[index];
-                      return ListTile(
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-                        leading: CircleAvatar(
-                          backgroundColor: const Color(0x22A78BFA),
-                          child: Icon(
-                            song.isCustom ? Icons.edit_note_rounded : Icons.music_note_rounded,
-                            color: const Color(0xFFA78BFA),
-                          ),
-                        ),
-                        title: Text(
-                          song.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          song.artist + ' • Tom ' + song.key +
-                              (song.isCustom ? ' • Minha cifra' : ''),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: widget.isFavorite(song.id)
-                                  ? 'Remover dos favoritos'
-                                  : 'Adicionar aos favoritos',
-                              icon: Icon(
-                                widget.isFavorite(song.id)
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                              ),
-                              onPressed: () => widget.onFavoriteChanged(song),
-                            ),
-                            if (song.isCustom)
-                              PopupMenuButton<String>(
-                                tooltip: 'Opções da cifra',
-                                onSelected: (value) {
-                                  if (value == 'edit') {
-                                    widget.onEditSong(song);
-                                  } else if (value == 'delete') {
-                                    unawaited(_confirmDelete(song));
-                                  }
-                                },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: ListTile(
-                                      leading: Icon(Icons.edit_outlined),
-                                      title: Text('Editar'),
-                                      dense: true,
-                                    ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: ListTile(
-                                      leading: Icon(Icons.delete_outline),
-                                      title: Text('Excluir'),
-                                      dense: true,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          '/song',
-                          arguments: song,
-                        ),
-                      );
-                    },
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 100, top: 6),
+              children: [
+                if (localResults.isNotEmpty) ...[
+                  _sectionTitle(
+                    query.isEmpty ? 'NO SEU APARELHO' : 'RESULTADOS SALVOS',
+                    '${localResults.length}',
                   ),
+                  for (final song in localResults) _songTile(song),
+                ],
+                if (remoteOnly.isNotEmpty) ...[
+                  _sectionTitle('CATÁLOGO ONLINE', '${remoteOnly.length}'),
+                  for (final song in remoteOnly) _songTile(song),
+                ],
+                if (_onlineError != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+                    child: Text(
+                      _onlineError!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white60),
+                    ),
+                  ),
+                if (_onlineSearched && remoteOnly.isEmpty && localResults.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Text(
+                      'Nenhuma música encontrada no aparelho ou no catálogo online.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                if (query.isEmpty && localResults.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Text(
+                      'Suas músicas salvas aparecerão aqui. Use a busca para consultar também o catálogo online.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                if (query.length < 2)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 18, 24, 12),
+                    child: Text(
+                      'Digite pelo menos duas letras para pesquisar artistas e músicas online.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white38, fontSize: 12),
+                    ),
+                  ),
+                if (_onlineSearched && _onlineResults.isEmpty && localResults.isNotEmpty)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 12, 24, 20),
+                    child: Text(
+                      'Nenhum resultado adicional no catálogo online.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white38, fontSize: 12),
+                    ),
+                  ),
+              ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title, String count) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(19, 12, 19, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: Color(0xFF55D6E8),
+                fontSize: 10,
+                letterSpacing: 1.3,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          Text(count, style: const TextStyle(color: Colors.white38, fontSize: 11)),
         ],
       ),
     );

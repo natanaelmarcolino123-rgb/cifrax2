@@ -451,20 +451,59 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: SingleChildScrollView(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 34),
-              child: SelectableText.rich(
-                TextSpan(children: _buildLyricsSpans(accent)),
-                textAlign: TextAlign.left,
-                style: TextStyle(
-                  fontFamily: 'sans-serif',
-                  color: Colors.white,
-                  fontSize: _fontSize,
-                  height: 1.6,
-                ),
-              ),
-            ),
+            child: widget.song.hasChordSheet
+                ? SingleChildScrollView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 34),
+                    child: SelectableText.rich(
+                      TextSpan(children: _buildLyricsSpans(accent)),
+                      textAlign: TextAlign.left,
+                      style: TextStyle(
+                        fontFamily: 'sans-serif',
+                        color: Colors.white,
+                        fontSize: _fontSize,
+                        height: 1.6,
+                      ),
+                    ),
+                  )
+                : Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.library_music_outlined,
+                            size: 48,
+                            color: Color(0xFF55D6E8),
+                          ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'Música encontrada',
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Esta música já está no catálogo, mas ainda não possui uma cifra autorizada para exibição.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.pop(context),
+                            icon: const Icon(Icons.search_rounded),
+                            label: const Text('Voltar ao catálogo'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),
