@@ -126,7 +126,7 @@ void main() {
 
     expect(find.text('Minha Cifra Atualizada'), findsOneWidget);
 
-    final deleteOptionsButton = find.byTooltip('Opções da cifra');
+    final deleteOptionsButton = find.widgetWithIcon(IconButton, Icons.more_vert_rounded);
     expect(deleteOptionsButton, findsOneWidget);
     await tester.ensureVisible(deleteOptionsButton);
     await tester.tap(deleteOptionsButton);
