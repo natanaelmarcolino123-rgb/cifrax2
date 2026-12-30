@@ -108,6 +108,10 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('save-custom-song')));
     await tester.pumpAndSettle();
+    // A notificação de salvamento ocupa a parte inferior da tela por alguns
+    // segundos; aguarde sua saída antes de tocar na ação da lista.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
     final optionsButton = find.widgetWithText(TextButton, 'Editar ou excluir');
     expect(optionsButton, findsOneWidget);
@@ -122,6 +126,8 @@ void main() {
       'Minha Cifra Atualizada',
     );
     await tester.tap(find.byKey(const Key('save-custom-song')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     expect(find.text('Minha Cifra Atualizada'), findsOneWidget);
