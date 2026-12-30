@@ -70,13 +70,34 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
 
   String _transposeText(String text) {
     if (_transpose == 0) return text;
-    return text.replaceAllMapped(_chordPattern, (match) {
-      final root = _transposeRoot(match.group(1)!);
-      final suffix = match.group(2) ?? '';
-      final bass = match.group(3);
-      return root + suffix + (bass == null ? '' : '/' + _transposeRoot(bass));
-    });
+
+    return text.split('\n').map((line) {
+      final leading = RegExp(r'^\s*').firstMatch(line)!.group(0)!;
+      final unindented = line.substring(leading.length);
+      final section = RegExp(r'^(\[[^\]]+\]\s*)').firstMatch(unindented);
+      final prefix = section?.group(0) ?? '';
+      final chordLine = unindented.substring(prefix.length);
+      final tokens = chordLine.trim().isEmpty
+          ? <String>[]
+          : chordLine.trim().split(RegExp(r'\s+'));
+      final isChordLine = tokens.isNotEmpty &&
+          tokens.every((token) => _chordTokenPattern.hasMatch(token));
+
+      if (!isChordLine) return line;
+
+      final changed = chordLine.replaceAllMapped(_chordPattern, (match) {
+        final root = _transposeRoot(match.group(1)!);
+        final suffix = match.group(2) ?? '';
+        final bass = match.group(3);
+        return root + suffix + (bass == null ? '' : '/' + _transposeRoot(bass));
+      });
+      return leading + prefix + changed;
+    }).join('\n');
   }
+
+  static final _chordTokenPattern = RegExp(
+    r'^[A-G](?:#|b)?(?:maj(?:7|9|11|13)?|m(?:7b5|7|9|11|13)?|dim|aug|sus2|sus4|sus|add9|add11|6|7|9|11|13)?(?:/[A-G](?:#|b)?)?$',
+  );
 
   void _toggleFavorite() {
     setState(() => _isFavorite = !_isFavorite);
