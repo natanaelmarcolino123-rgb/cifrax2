@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/song.dart';
 
 class SongDetailScreen extends StatefulWidget {
-  const SongDetailScreen({super.key, required this.song, required this.isFavorite, required this.onFavoriteChanged});
+  const SongDetailScreen({
+    super.key,
+    required this.song,
+    required this.isFavorite,
+    required this.onFavoriteChanged,
+  });
 
   final Song song;
   final bool isFavorite;
@@ -14,8 +19,15 @@ class SongDetailScreen extends StatefulWidget {
 }
 
 class _SongDetailScreenState extends State<SongDetailScreen> {
-  static const _notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  late int _transpose;
+  static const _notes = [
+    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'
+  ];
+  static final _chordPattern = RegExp(
+    r'(?<![A-Za-z0-9])([A-G](?:#|b)?)(maj(?:7|9|11|13)?|m(?:7b5|7|9|11|13)?|dim|aug|sus2|sus4|sus|add9|add11|6|7|9|11|13)?(?:/([A-G](?:#|b)?))?(?![A-Za-z0-9])',
+  );
+
+  late bool _isFavorite;
+  int _transpose = 0;
   int _capo = 0;
   bool _autoScroll = false;
   final ScrollController _scrollController = ScrollController();
@@ -24,7 +36,15 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _transpose = 0;
+    _isFavorite = widget.isFavorite;
+  }
+
+  @override
+  void didUpdateWidget(covariant SongDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isFavorite != widget.isFavorite) {
+      _isFavorite = widget.isFavorite;
+    }
   }
 
   @override
@@ -34,46 +54,78 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
     super.dispose();
   }
 
+  String _transposeRoot(String root) {
+    const enharmonic = <String, String>{
+      'Db': 'C#',
+      'Eb': 'D#',
+      'Gb': 'F#',
+      'Ab': 'G#',
+      'Bb': 'A#',
+    };
+    final normalized = enharmonic[root] ?? root;
+    final index = _notes.indexOf(normalized);
+    if (index < 0) return root;
+    return _notes[(index + _transpose % 12 + 12) % 12];
+  }
+
   String _transposeText(String text) {
-    final pattern = RegExp(r'(?<![A-Za-z])([A-G])([#b]?)(m?7?(?:sus[24]?|add\d+)?)(?![A-Za-z])');
-    return text.replaceAllMapped(pattern, (match) {
-      final root = '${match.group(1)}${match.group(2)}';
-      final normalized = root.replaceAll('Db', 'C#').replaceAll('Eb', 'D#').replaceAll('Gb', 'F#').replaceAll('Ab', 'G#').replaceAll('Bb', 'A#');
-      final index = _notes.indexOf(normalized);
-      if (index < 0) return match.group(0)!;
-      final next = _notes[(index + _transpose % 12 + 12) % 12];
-      return '$next${match.group(3) ?? ''}';
+    if (_transpose == 0) return text;
+    return text.replaceAllMapped(_chordPattern, (match) {
+      final root = _transposeRoot(match.group(1)!);
+      final suffix = match.group(2) ?? '';
+      final bass = match.group(3);
+      return root + suffix + (bass == null ? '' : '/' + _transposeRoot(bass));
     });
   }
 
+  void _toggleFavorite() {
+    setState(() => _isFavorite = !_isFavorite);
+    widget.onFavoriteChanged(_isFavorite);
+  }
+
   void _toggleAutoScroll() {
-    setState(() => _autoScroll = !_autoScroll);
-    _scrollTimer?.cancel();
     if (_autoScroll) {
-      _scrollTimer = Timer.periodic(const Duration(milliseconds: 80), (_) {
-        if (!_scrollController.hasClients) return;
-        final next = _scrollController.offset + 1.2;
-        if (next >= _scrollController.position.maxScrollExtent) {
-          _scrollTimer?.cancel();
-          setState(() => _autoScroll = false);
-        } else {
-          _scrollController.jumpTo(next);
-        }
-      });
+      _scrollTimer?.cancel();
+      setState(() => _autoScroll = false);
+      return;
     }
+    if (!_scrollController.hasClients ||
+        _scrollController.position.maxScrollExtent <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Esta cifra não precisa de rolagem.')),
+      );
+      return;
+    }
+    setState(() => _autoScroll = true);
+    _scrollTimer?.cancel();
+    _scrollTimer = Timer.periodic(const Duration(milliseconds: 80), (_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final next = position.pixels + 1.2;
+      if (next >= position.maxScrollExtent) {
+        _scrollController.jumpTo(position.maxScrollExtent);
+        _scrollTimer?.cancel();
+        setState(() => _autoScroll = false);
+      } else {
+        _scrollController.jumpTo(next);
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final transposedKey = _transposeText(widget.song.key);
+    final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.song.title),
         actions: [
           IconButton(
-            tooltip: widget.isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos',
-            onPressed: () => widget.onFavoriteChanged(!widget.isFavorite),
-            icon: Icon(widget.isFavorite ? Icons.favorite : Icons.favorite_border),
+            tooltip: _isFavorite
+                ? 'Remover dos favoritos'
+                : 'Adicionar aos favoritos',
+            onPressed: _toggleFavorite,
+            icon: Icon(_isFavorite ? Icons.favorite : Icons.favorite_border),
           ),
         ],
       ),
@@ -84,27 +136,57 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.song.artist, style: TextStyle(color: Colors.white.withOpacity(0.65))),
+                Text(
+                  widget.song.artist,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.65)),
+                ),
                 const SizedBox(height: 12),
-                Row(children: [
-                  _ControlButton(icon: Icons.remove, label: 'Tom', onTap: () => setState(() => _transpose--)),
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(transposedKey, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-                  _ControlButton(icon: Icons.add, label: 'Tom', onTap: () => setState(() => _transpose++)),
-                  const Spacer(),
-                  DropdownButton<int>(
-                    value: _capo,
-                    underline: const SizedBox.shrink(),
-                    items: List.generate(13, (i) => DropdownMenuItem(value: i, child: Text('Capo $i'))),
-                    onChanged: (value) => setState(() => _capo = value ?? 0),
-                  ),
-                ]),
-                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _ControlButton(
+                      icon: Icons.remove,
+                      label: 'Tom',
+                      onTap: () => setState(() => _transpose--),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        transposedKey,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    _ControlButton(
+                      icon: Icons.add,
+                      label: 'Tom',
+                      onTap: () => setState(() => _transpose++),
+                    ),
+                    const Spacer(),
+                    DropdownButton<int>(
+                      value: _capo,
+                      underline: const SizedBox.shrink(),
+                      items: List.generate(
+                        13,
+                        (index) => DropdownMenuItem(
+                          value: index,
+                          child: Text(index == 0 ? 'Sem capo' : 'Capo $index'),
+                        ),
+                      ),
+                      onChanged: (value) =>
+                          setState(() => _capo = value ?? 0),
+                    ),
+                  ],
+                ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
                     onPressed: _toggleAutoScroll,
                     icon: Icon(_autoScroll ? Icons.pause : Icons.play_arrow),
-                    label: Text(_autoScroll ? 'Pausar rolagem' : 'Rolagem automática'),
+                    label: Text(
+                      _autoScroll ? 'Pausar rolagem' : 'Rolagem automática',
+                    ),
                   ),
                 ),
               ],
@@ -117,14 +199,21 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
               padding: const EdgeInsets.all(20),
               child: SelectableText(
                 _transposeText(widget.song.content),
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 17, height: 1.7),
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 17,
+                  height: 1.7,
+                ),
               ),
             ),
           ),
           if (_capo > 0)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('Capotraste na casa $_capo', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+              child: Text(
+                'Capotraste na casa $_capo',
+                style: TextStyle(color: accent),
+              ),
             ),
         ],
       ),
@@ -133,16 +222,23 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
 }
 
 class _ControlButton extends StatelessWidget {
-  const _ControlButton({required this.icon, required this.label, required this.onTap});
+  const _ControlButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: onTap,
-    icon: Icon(icon, size: 18),
-    label: Text(label),
-    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10)),
-  );
+        onPressed: onTap,
+        icon: Icon(icon, size: 18),
+        label: Text(label),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+        ),
+      );
 }
