@@ -22,6 +22,19 @@ abstract final class AuthErrorMessages {
         normalized.contains('already been registered')) {
       return 'Este e-mail já possui uma conta. Entre nela em vez de criar outra.';
     }
+    if (normalized.contains('one-time token not found') ||
+        normalized.contains('email link is invalid or has expired') ||
+        normalized.contains('otp expired') ||
+        normalized.contains('token has expired')) {
+      return 'Este link já expirou ou foi utilizado. Volte ao CifraX e peça um novo e-mail.';
+    }
+    if (normalized.contains('flow state not found') ||
+        normalized.contains('pkce code verifier not found') ||
+        normalized.contains('code verifier not found') ||
+        normalized.contains('invalid flow state')) {
+      return 'Não foi possível concluir o retorno do e-mail. Abra o link mais recente '
+          'no mesmo aparelho em que pediu a mensagem ou solicite outro link.';
+    }
     if (normalized.contains('rate limit') ||
         normalized.contains('too many requests') ||
         normalized.contains('email rate limit')) {

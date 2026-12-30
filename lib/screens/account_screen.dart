@@ -45,9 +45,15 @@ class _AccountScreenState extends State<AccountScreen> {
     super.initState();
     _authSubscription = SupabaseService.authChanges?.listen(
       _handleAuthState,
-      onError: (_) {
-        if (mounted) {
-          _showMessage('A conexão de autenticação foi interrompida. Tente novamente.');
+      onError: (Object error) {
+        if (!mounted) return;
+        if (error is AuthException) {
+          _showMessage(AuthErrorMessages.from(error.message));
+        } else {
+          _showMessage(
+            'Não foi possível concluir o retorno do e-mail. '
+            'Peça um novo link e abra-o neste aparelho.',
+          );
         }
       },
     );

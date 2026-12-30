@@ -29,6 +29,24 @@ void main() {
     );
   });
 
+  test('orienta quando o link de confirmação já expirou ou foi utilizado', () {
+    expect(
+      AuthErrorMessages.from('One-time token not found'),
+      contains('peça um novo e-mail'),
+    );
+    expect(
+      AuthErrorMessages.from('Email link is invalid or has expired'),
+      contains('já expirou'),
+    );
+  });
+
+  test('explica quando o retorno PKCE não encontra a sessão do pedido', () {
+    expect(
+      AuthErrorMessages.from('PKCE code verifier not found'),
+      contains('mesmo aparelho'),
+    );
+  });
+
   test('não exibe mensagens técnicas desconhecidas sem contexto', () {
     expect(
       AuthErrorMessages.from('internal error xyz'),
