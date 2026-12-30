@@ -89,7 +89,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
         final root = _transposeRoot(match.group(1)!);
         final suffix = match.group(2) ?? '';
         final bass = match.group(3);
-        return root + suffix + (bass == null ? '' : '/' + _transposeRoot(bass));
+        return '${root}${suffix}${bass == null ? '' : '/${_transposeRoot(bass)}'}';
       });
       return leading + prefix + changed;
     }).join('\n');
