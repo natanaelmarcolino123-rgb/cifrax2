@@ -162,55 +162,74 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _songTile(Song song) {
     final isFavorite = widget.isFavorite(song.id);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
-      leading: CircleAvatar(
-        backgroundColor: const Color(0x22A78BFA),
-        child: Icon(
-          song.isCustom
-              ? Icons.edit_note_rounded
-              : song.isOnline
-                  ? Icons.cloud_done_rounded
-                  : Icons.music_note_rounded,
-          color: const Color(0xFFA78BFA),
-        ),
-      ),
-      title: Text(
-        song.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w700),
-      ),
-      subtitle: Text(
-        '${song.artist} • Tom ${song.key}'
-        '${song.isCustom ? ' • Minha cifra' : ''}'
-        '${song.isOnline ? ' • Online' : ''}'
-        '${song.isOnline && !song.hasChordSheet ? ' • Sem cifra' : ''}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos',
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
+          leading: CircleAvatar(
+            backgroundColor: const Color(0x22A78BFA),
+            child: Icon(
+              song.isCustom
+                  ? Icons.edit_note_rounded
+                  : song.isOnline
+                      ? Icons.cloud_done_rounded
+                      : Icons.music_note_rounded,
+              color: const Color(0xFFA78BFA),
+            ),
+          ),
+          title: Text(
+            song.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            '${song.artist} • Tom ${song.key}'
+            '${song.isCustom ? ' • Minha cifra' : ''}'
+            '${song.isOnline ? ' • Online' : ''}'
+            '${song.isOnline && !song.hasChordSheet ? ' • Sem cifra' : ''}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: IconButton(
+            tooltip: isFavorite
+                ? 'Remover dos favoritos'
+                : 'Adicionar aos favoritos',
             icon: Icon(
-              isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
               color: isFavorite ? const Color(0xFFFF7B9C) : null,
             ),
             onPressed: () => widget.onFavoriteChanged(song),
           ),
-          if (song.isCustom)
-            TextButton.icon(
-              onPressed: () {
-                _showSongActions(song);
-              },
-              icon: const Icon(Icons.more_vert_rounded, size: 18),
-              label: const Text('Opções'),
+          onTap: () =>
+              Navigator.pushNamed(context, '/song', arguments: song),
+        ),
+        if (song.isCustom)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16, bottom: 6),
+              child: TextButton.icon(
+                onPressed: () {
+                  _showSongActions(song);
+                },
+                icon: const Icon(Icons.more_horiz_rounded, size: 18),
+                label: const Text('Editar ou excluir'),
+              ),
             ),
-        ],
-      ),
-      onTap: () => Navigator.pushNamed(context, '/song', arguments: song),
+          ),
+        const Divider(
+          height: 1,
+          thickness: 0.5,
+          indent: 72,
+          endIndent: 16,
+          color: Color(0x223E4057),
+        ),
+      ],
     );
   }
 

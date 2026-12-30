@@ -109,7 +109,7 @@ void main() {
     await tester.tap(find.byKey(const Key('save-custom-song')));
     await tester.pumpAndSettle();
 
-    final optionsButton = find.widgetWithText(TextButton, 'Opções');
+    final optionsButton = find.widgetWithText(TextButton, 'Editar ou excluir');
     expect(optionsButton, findsOneWidget);
     await tester.ensureVisible(optionsButton);
     await tester.tap(optionsButton);
@@ -126,7 +126,7 @@ void main() {
 
     expect(find.text('Minha Cifra Atualizada'), findsOneWidget);
 
-    final deleteOptionsButton = find.widgetWithText(TextButton, 'Opções');
+    final deleteOptionsButton = find.widgetWithText(TextButton, 'Editar ou excluir');
     expect(deleteOptionsButton, findsOneWidget);
     await tester.ensureVisible(deleteOptionsButton);
     await tester.tap(deleteOptionsButton);
