@@ -75,7 +75,7 @@ void main() {
     await tester.tap(find.text('Casa 2').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Tom que soa'), findsOneWidget);
+    expect(find.text('TOM QUE SOA'), findsOneWidget);
     expect(find.text('G'), findsOneWidget);
     expect(find.text('Formas: F'), findsOneWidget);
     expect(

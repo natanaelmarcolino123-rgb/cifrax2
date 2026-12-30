@@ -11,7 +11,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'Cadd9');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cadd9'));
+    await tester.tap(find.text('Cadd9').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Como montar o acorde'), findsOneWidget);
@@ -38,7 +38,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'F');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('F').first);
+    await tester.tap(find.text('F').last);
     await tester.pumpAndSettle();
 
     expect(
