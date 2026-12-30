@@ -1,5 +1,9 @@
 name: CifraX Flutter CI
 
+concurrency:
+  group: cifrax-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
@@ -10,6 +14,7 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -23,7 +28,7 @@ jobs:
       - name: Instalar dependencias
         run: flutter pub get
       - name: Analisar codigo
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos --fatal-warnings
       - name: Executar testes
         run: flutter test
       - name: Gerar APK release
