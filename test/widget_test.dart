@@ -146,4 +146,43 @@ void main() {
 
     expect(find.byTooltip('Remover dos favoritos'), findsOneWidget);
   });
+
+  testWidgets(
+      'os acordes são destacados individualmente e usam espaçamento monoespaçado',
+      (tester) async {
+    await tester.pumpWidget(const CifraXApp(enablePersistence: false));
+    await tester.tap(find.text('Buscar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Luz no Caminho'));
+    await tester.pumpAndSettle();
+
+    final selectable =
+        tester.widget<SelectableText>(find.byType(SelectableText));
+    final spans = <TextSpan>[];
+
+    void collect(InlineSpan span) {
+      if (span is! TextSpan) return;
+      spans.add(span);
+      for (final child in span.children ?? const <InlineSpan>[]) {
+        collect(child);
+      }
+    }
+
+    collect(selectable.textSpan!);
+    expect(
+      spans.any((span) => span.style?.fontFamily == 'monospace'),
+      isTrue,
+    );
+    expect(
+      spans.any(
+        (span) => span.text == 'G' && span.style?.backgroundColor != null,
+      ),
+      isTrue,
+    );
+    expect(
+      selectable.textSpan!.toPlainText(),
+      contains('Quando a noite vem chegar'),
+    );
+  });
+
 }

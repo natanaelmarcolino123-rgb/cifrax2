@@ -1,4 +1,4 @@
-# CifraX 0.4.0
+# CifraX 0.4.1
 
 Aplicativo Flutter de cifras e ferramentas para violão, com identidade visual própria em grafite, violeta e ciano.
 
@@ -8,7 +8,7 @@ Aplicativo Flutter de cifras e ferramentas para violão, com identidade visual p
 - Busca local nas músicas demonstrativas e nas cifras criadas pelo usuário; pesquisa sem diferenciar acentos.
 - Criação, edição e exclusão de cifras próprias.
 - Cifras próprias, favoritos e repertórios salvos localmente no aparelho.
-- Visualização de cifras com seções e acordes destacados.
+- Visualização de cifras com acordes destacados individualmente, espaçamento monoespaçado e leitura mais clara.
 - Transposição de acordes e baixos de inversões, incluindo extensões como \`B(add11)\`, preservando o alinhamento dos espaços.
 - Capotraste funcional na leitura: separa o tom que soa das formas que devem ser tocadas.
 - Ajuste de tamanho de texto, rolagem automática e cópia da cifra no formato selecionado.
