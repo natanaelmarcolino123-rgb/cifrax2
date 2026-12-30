@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/song.dart';
 
 class SongDetailScreen extends StatefulWidget {
@@ -22,8 +23,13 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
   static const _notes = [
     'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'
   ];
+
   static final _chordPattern = RegExp(
-    r'(?<![A-Za-z0-9])([A-G](?:#|b)?)(maj(?:7|9|11|13)?|m(?:7b5|7|9|11|13)?|dim|aug|sus2|sus4|sus|add9|add11|6|7|9|11|13)?(?:/([A-G](?:#|b)?))?(?![A-Za-z0-9])',
+    r'(?<![A-Za-z0-9])([A-G](?:#|b)?)(maj(?:7|9|11|13)?|m(?:7b5|7|9|11|13)?|dim|aug|sus2|sus4|sus|add9|add11|6|7|9|11|13)?(\((?:add)?(?:b|#)?(?:5|9|11|13)\))?(?:/([A-G](?:#|b)?))?(?![A-Za-z0-9])',
+  );
+
+  static final _chordTokenPattern = RegExp(
+    r'^[A-G](?:#|b)?(?:maj(?:7|9|11|13)?|m(?:7b5|7|9|11|13)?|dim|aug|sus2|sus4|sus|add9|add11|6|7|9|11|13)?(?:\((?:add)?(?:b|#)?(?:5|9|11|13)\))?(?:/[A-G](?:#|b)?)?$',
   );
 
   late bool _isFavorite;
@@ -88,20 +94,28 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
       final changed = chordLine.replaceAllMapped(_chordPattern, (match) {
         final root = _transposeRoot(match.group(1)!);
         final suffix = match.group(2) ?? '';
-        final bass = match.group(3);
-        return '${root}${suffix}${bass == null ? '' : '/${_transposeRoot(bass)}'}';
+        final extension = match.group(3) ?? '';
+        final bass = match.group(4);
+        return '${root}${suffix}${extension}'
+            '${bass == null ? '' : '/${_transposeRoot(bass)}'}';
       });
       return leading + prefix + changed;
     }).join('\n');
   }
 
-  static final _chordTokenPattern = RegExp(
-    r'^[A-G](?:#|b)?(?:maj(?:7|9|11|13)?|m(?:7b5|7|9|11|13)?|dim|aug|sus2|sus4|sus|add9|add11|6|7|9|11|13)?(?:/[A-G](?:#|b)?)?$',
-  );
-
   void _toggleFavorite() {
     setState(() => _isFavorite = !_isFavorite);
     widget.onFavoriteChanged(_isFavorite);
+  }
+
+  Future<void> _copyChordSheet() async {
+    await Clipboard.setData(
+      ClipboardData(text: _transposeText(widget.song.content)),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Cifra copiada.')),
+    );
   }
 
   void _toggleAutoScroll() {
@@ -141,6 +155,11 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
       appBar: AppBar(
         title: Text(widget.song.title),
         actions: [
+          IconButton(
+            tooltip: 'Copiar cifra',
+            onPressed: _copyChordSheet,
+            icon: const Icon(Icons.copy_outlined),
+          ),
           IconButton(
             tooltip: _isFavorite
                 ? 'Remover dos favoritos'
