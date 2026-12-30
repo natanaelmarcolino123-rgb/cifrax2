@@ -12,18 +12,18 @@ class _ChordLibraryScreenState extends State<ChordLibraryScreen> {
   String _query = '';
 
   static const _chords = <_ChordData>[
-    _ChordData('A', [0, 0, 2, 2, 2, 0]),
-    _ChordData('Am', [0, 0, 2, 2, 1, 0]),
-    _ChordData('C', [0, 3, 2, 0, 1, 0]),
-    _ChordData('D', [0, 0, 0, 2, 3, 2]),
-    _ChordData('Dm', [0, 0, 0, 2, 3, 1]),
+    _ChordData('A', [-1, 0, 2, 2, 2, 0]),
+    _ChordData('Am', [-1, 0, 2, 2, 1, 0]),
+    _ChordData('C', [-1, 3, 2, 0, 1, 0]),
+    _ChordData('D', [-1, -1, 0, 2, 3, 2]),
+    _ChordData('Dm', [-1, -1, 0, 2, 3, 1]),
     _ChordData('E', [0, 2, 2, 1, 0, 0]),
     _ChordData('Em', [0, 2, 2, 0, 0, 0]),
     _ChordData('F', [1, 3, 3, 2, 1, 1]),
     _ChordData('G', [3, 2, 0, 0, 0, 3]),
-    _ChordData('B7', [0, 2, 1, 2, 0, 2]),
-    _ChordData('Asus2', [0, 0, 2, 2, 0, 0]),
-    _ChordData('Cadd9', [0, 3, 2, 0, 3, 0]),
+    _ChordData('B7', [-1, 2, 1, 2, 0, 2]),
+    _ChordData('Asus2', [-1, 0, 2, 2, 0, 0]),
+    _ChordData('Cadd9', [-1, 3, 2, 0, 3, 0]),
   ];
 
   @override
