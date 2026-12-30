@@ -90,7 +90,7 @@ class _MetronomeScreenState extends State<MetronomeScreen> {
   }
 
   void _changeBpm(int value) {
-    final next = value.clamp(40, 240);
+    final next = value.clamp(40, 240).toInt();
     setState(() => _bpm = next);
     if (_isRunning) {
       _nextBeatAt = _clock.elapsed + _interval;
