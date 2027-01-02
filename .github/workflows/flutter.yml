@@ -83,6 +83,25 @@ jobs:
               if not path.exists():
                   continue
               content = path.read_text()
+              if "compileSdk = flutter.compileSdkVersion" in content:
+                  content = content.replace(
+                      "compileSdk = flutter.compileSdkVersion",
+                      "compileSdk = 37",
+                      1,
+                  )
+              elif "compileSdkVersion flutter.compileSdkVersion" in content:
+                  content = content.replace(
+                      "compileSdkVersion flutter.compileSdkVersion",
+                      "compileSdkVersion 37",
+                      1,
+                  )
+              elif "compileSdk = 36" in content:
+                  content = content.replace("compileSdk = 36", "compileSdk = 37", 1)
+              elif "compileSdkVersion 36" in content:
+                  content = content.replace("compileSdkVersion 36", "compileSdkVersion 37", 1)
+              else:
+                  raise SystemExit(f"Configuracao compileSdk nao reconhecida em {path}")
+
               if "minSdk = flutter.minSdkVersion" in content:
                   content = content.replace(
                       "minSdk = flutter.minSdkVersion",
