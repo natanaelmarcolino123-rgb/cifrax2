@@ -367,8 +367,15 @@ class _SearchScreenState extends State<SearchScreen> {
       title: Text(recording.title,
           style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(details, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-      onTap: () => _openSource(recording.sourceUri),
+      trailing: IconButton(
+        tooltip: 'Abrir no MusicBrainz',
+        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+        onPressed: () => _openSource(recording.sourceUri),
+      ),
+      onTap: () => _openSource(Uri.https(
+        'www.cifraclub.com.br', '/',
+        {'q': '${recording.title} ${recording.artist}'},
+      )),
     );
   }
 

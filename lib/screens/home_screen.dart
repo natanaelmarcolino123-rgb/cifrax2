@@ -252,7 +252,7 @@ class HomeScreen extends StatelessWidget {
                 const Expanded(
                   child: _SectionHeading(
                     title: 'Comece a tocar',
-                    subtitle: 'Composições originais do CifraX',
+                    subtitle: 'Músicas de artistas reais',
                   ),
                 ),
                 TextButton(
@@ -333,7 +333,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 18),
             const Center(
               child: Text(
-                'CONTEÚDO ORIGINAL, AUTORIZADO E FEITO PARA TOCAR',
+                'ARTISTAS REAIS • CATÁLOGO ONLINE',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white30,
