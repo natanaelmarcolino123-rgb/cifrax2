@@ -9,7 +9,8 @@ void main() {
 
     expect(find.text('CifraX'), findsOneWidget);
     expect(find.textContaining('A música começa'), findsOneWidget);
-    expect(find.text('SEU SOM, SUA IDENTIDADE'), findsOneWidget);
+    expect(find.text('TOQUE COM LIBERDADE'), findsOneWidget);
+    expect(find.text('Afinador'), findsOneWidget);
   });
 
   testWidgets('a busca apresenta as músicas de demonstração', (tester) async {
