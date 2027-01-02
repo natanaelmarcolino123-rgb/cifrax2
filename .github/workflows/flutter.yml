@@ -70,6 +70,39 @@ jobs:
 
           manifest_path.write_text(content)
           PY
+      - name: Configurar Android para o afinador
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          candidates = [
+              Path("android/app/build.gradle.kts"),
+              Path("android/app/build.gradle"),
+          ]
+          for path in candidates:
+              if not path.exists():
+                  continue
+              content = path.read_text()
+              if "minSdk = flutter.minSdkVersion" in content:
+                  content = content.replace(
+                      "minSdk = flutter.minSdkVersion",
+                      "minSdk = 28",
+                      1,
+                  )
+              elif "minSdkVersion flutter.minSdkVersion" in content:
+                  content = content.replace(
+                      "minSdkVersion flutter.minSdkVersion",
+                      "minSdkVersion 28",
+                      1,
+                  )
+              else:
+                  continue
+              path.write_text(content)
+              print(f"minSdk configurado para 28 em {path}")
+              break
+          else:
+              raise SystemExit("Nao foi possivel localizar a configuracao minSdk do Android")
+          PY
       - name: Instalar dependencias
         run: flutter pub get
       - name: Analisar codigo

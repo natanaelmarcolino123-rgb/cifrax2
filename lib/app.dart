@@ -12,6 +12,7 @@ import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
 import 'screens/metronome_screen.dart';
 import 'screens/search_screen.dart';
+import 'screens/tuner_screen.dart';
 import 'screens/song_detail_screen.dart';
 import 'services/online_catalog_service.dart';
 
@@ -312,6 +313,16 @@ class _CifraXAppState extends State<CifraXApp> {
     );
   }
 
+  void _openTuner() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const TunerScreen()),
+    );
+  }
+
+  void _openSong(Song song) {
+    _navigatorKey.currentState?.pushNamed('/song', arguments: song);
+  }
+
   @override
   Widget build(BuildContext context) {
     const background = Color(0xFF090A12);
@@ -324,7 +335,10 @@ class _CifraXAppState extends State<CifraXApp> {
         onNavigate: (index) => setState(() => _selectedIndex = index),
         onOpenMetronome: _openMetronome,
         onOpenChordLibrary: _openChordLibrary,
+        onOpenTuner: _openTuner,
         onCreateSong: _createSong,
+        featuredSongs: _allSongs,
+        onOpenSong: _openSong,
       ),
       SearchScreen(
         songs: _allSongs,

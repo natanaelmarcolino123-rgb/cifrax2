@@ -18,7 +18,7 @@ abstract final class MusicBrainzService {
   static final Map<String, List<MusicReleaseGroup>> _releaseGroupCache = {};
 
   static const _userAgent =
-      'CifraX/0.8.0 (https://github.com/natanaelmarcolino123-rgb/cifrax2)';
+      'CifraX/0.9.0 (https://github.com/natanaelmarcolino123-rgb/cifrax2)';
 
   static Future<List<MusicArtist>> searchArtists(String query) async {
     final term = query.trim();

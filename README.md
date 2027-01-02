@@ -1,10 +1,11 @@
-# CifraX 0.8.0
+# CifraX 0.9.0
 
 Aplicativo Flutter para violão, com identidade visual em grafite, violeta e ciano. O CifraX combina uma biblioteca local, ferramentas de estudo e um catálogo online controlado por publicação e autorização de conteúdo.
 
 ## O que já existe
 
-- Tela inicial editorial e navegação Material 3.
+- Tela inicial reformulada com atalhos de estudo, catálogo em destaque e identidade visual atualizada.
+- Afinador em tempo real por microfone para violão/guitarra, ukulele e baixo, com leitura em Hz, cents e detecção de acordes.
 - Busca local por título e artista, sem diferenciar acentos.
 - Busca no catálogo CifraX e descoberta de músicas/artistas por metadados MusicBrainz.
 - Perfil de artista com discografia paginada, lista de gravações, álbuns, EPs, singles e faixas por lançamento.
@@ -59,7 +60,7 @@ A sincronização exige uma conta CifraX. A primeira sincronização envia cifra
 
 ## Executar localmente
 
-Com Flutter 3.11 ou superior:
+Com Flutter 3.11 ou superior e Android 9 (API 28) ou superior para o afinador:
 
 ```bash
 flutter pub get
@@ -78,8 +79,17 @@ O workflow **CifraX Flutter CI** roda em cada envio para `main`. Quando a execu�
 
 ## Limites conhecidos
 
-- O catálogo de demonstração contém o artista CifraX Original, um álbum e três canções originais autorizadas. A busca de metadados externos usa MusicBrainz; ela não fornece letras/cifras. A coleção Harpa Cristã está cadastrada, mas ainda depende de registros de hinos com direitos verificados.
+- O catálogo local contém composições originais do CifraX, com letras e cifras demonstrativas. A busca de metadados externos usa MusicBrainz; ela não fornece letras/cifras. A coleção Harpa Cristã está cadastrada, mas ainda depende de registros de hinos com direitos verificados.
 - A sincronização é manual e aditiva: exclusões feitas localmente não são propagadas para a nuvem nesta versão. Nesta entrega, repertórios sincronizam associações com músicas do catálogo; cifras pessoais são sincronizadas separadamente.
 - A pesquisa online exige internet; apenas resultados consultados anteriormente ficam em cache neste aparelho.
-- O afinador por microfone ainda não está implementado.
+- O afinador usa `pitch_kit` e requer Android 9 (API 28) ou superior; a permissão do microfone é solicitada pelo sistema e a detecção é encerrada ao sair da tela.
 - Testes automatizados não substituem validação em aparelhos reais, especialmente para áudio, metrônomo e conectividade.
+
+
+## Afinador
+
+O afinador usa análise de áudio em tempo real no próprio aparelho. Suporta afinação padrão de violão/guitarra, ukulele e baixo, exibe nota, frequência e desvio em cents, destaca a corda mais próxima e reconhece acordes compatíveis. A tela solicita acesso ao microfone e o componente encerra a captura quando é fechado. Consulte a licença Apache-2.0 e a documentação do [pitch_kit](https://pub.dev/packages/pitch_kit).
+
+## Conteúdo musical e publicação
+
+As composições marcadas como **CifraX Original** foram escritas para a biblioteca de demonstração. Artistas e gravações externas são metadados; isso não significa que suas letras ou cifras estejam disponíveis. Para exibir material de terceiros no catálogo público, o CifraX exige autorização/licença verificada e publicação aprovada. Letras licenciadas e cifras autorizadas são fontes distintas: uma API de letras não concede automaticamente direitos sobre arranjos de acordes.
