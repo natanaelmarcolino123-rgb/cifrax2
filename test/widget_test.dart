@@ -2,6 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cifrax/app.dart';
 
+
+Future<void> _createTestSong(
+  WidgetTester tester, {
+  String title = 'Música de Teste',
+  String content = '[Intro]\\nG  D  Em  C\\nQuando a noite vem chegar',
+}) async {
+  await tester.tap(find.text('Criar cifra'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('song-title')), title);
+  await tester.enterText(find.byKey(const Key('song-artist')), 'Artista de teste');
+  await tester.enterText(find.byKey(const Key('song-content')), content);
+  await tester.tap(find.byKey(const Key('save-custom-song')));
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('CifraX abre na tela inicial com identidade visual nova',
       (tester) async {
@@ -13,14 +30,14 @@ void main() {
     expect(find.text('Afinador'), findsOneWidget);
   });
 
-  testWidgets('a busca apresenta as músicas de demonstração', (tester) async {
+  testWidgets('a busca não apresenta músicas fictícias e permite criar cifra', (tester) async {
     await tester.pumpWidget(const CifraXApp(enablePersistence: false));
     await tester.tap(find.text('Buscar').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Explorar músicas'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Luz no Caminho'), findsOneWidget);
+    expect(find.text('Luz no Caminho'), findsNothing);
     expect(find.text('Criar cifra'), findsOneWidget);
   });
 
@@ -103,7 +120,8 @@ void main() {
     await tester.pumpWidget(const CifraXApp(enablePersistence: false));
     await tester.tap(find.text('Buscar').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Luz no Caminho'));
+    await _createTestSong(tester, title: 'Cifra para Capo');
+    await tester.tap(find.text('Cifra para Capo'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(DropdownButton<int>));
@@ -183,7 +201,8 @@ void main() {
     await tester.pumpWidget(const CifraXApp(enablePersistence: false));
     await tester.tap(find.text('Buscar').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Luz no Caminho'));
+    await _createTestSong(tester, title: 'Favorita de Teste');
+    await tester.tap(find.text('Favorita de Teste'));
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Adicionar aos favoritos'), findsOneWidget);
@@ -199,7 +218,8 @@ void main() {
     await tester.pumpWidget(const CifraXApp(enablePersistence: false));
     await tester.tap(find.text('Buscar').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Luz no Caminho'));
+    await _createTestSong(tester, title: 'Acordes em Teste');
+    await tester.tap(find.text('Acordes em Teste'));
     await tester.pumpAndSettle();
 
     final selectable =
