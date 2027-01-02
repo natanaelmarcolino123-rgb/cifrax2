@@ -442,11 +442,18 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final query = _normalize(_query.trim());
     final localResults = _category == 0
-        ? widget.songs
+        ? (widget.songs
             .where((song) =>
                 query.isEmpty ||
                 _normalize(song.title + ' ' + song.artist).contains(query))
             .toList()
+          ..sort((a, b) {
+            // Keep personal songs at the top so newly created entries are easy
+            // to find even when the starter catalog grows.
+            if (a.isCustom != b.isCustom) return a.isCustom ? -1 : 1;
+            if (a.isOnline != b.isOnline) return a.isOnline ? -1 : 1;
+            return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          }))
         : <Song>[];
 
     String identity(Song song) =>

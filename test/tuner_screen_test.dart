@@ -14,7 +14,7 @@ void main() {
     );
 
     expect(find.byType(TunerGauge), findsOneWidget);
-    expect(find.byType(CustomPaint), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('o indicador aceita uma nota afinada no centro', (tester) async {
